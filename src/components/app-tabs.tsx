@@ -1,78 +1,38 @@
-import Home from "@/app";
-import GymsPage from "@/app/gyms";
-import settings from "@/app/settings";
-import Workout from "@/app/workout";
-import * as React from "react";
-import {
-  Image,
-  StyleSheet,
-  useWindowDimensions
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { SceneMap, TabBar, TabBarItem, TabView } from "react-native-tab-view";
+import { NativeTabs } from "expo-router/build/native-tabs/NativeTabs.js";
 
-const renderScene = SceneMap({
-  first: Home,
-  second: Workout,
-  third: GymsPage,
-  fourth: settings,
-});
+// AI zei dit, idk of goed
+import { useSegments  } from "expo-router";
 
-export default function App() {
-  const insets = useSafeAreaInsets();
-  const layout = useWindowDimensions();
-  const [index, setIndex] = React.useState(0);
+const TabLayout = () => {
 
-  const ICONS = {
-    home: require("@/assets/images/pencil.png"),
-    gyms: require("@/assets/images/pencil.png"),
-    workout: require("@/assets/images/pencil.png"),
-  };
-
-  const routes = [
-    { key: "first", title: "Home", icon: "home" },
-    { key: "second", title: "Workout", icon: "workout" },
-    { key: "third", title: "Gyms", icon: "gyms" },
-    { key: "fourth", title: "Settings", icon: "settings" },
-  ];
+  // AI
+  const segments = useSegments();
+  // AI
+  const hideTabs = segments.includes("[id]");
 
   return (
-    <TabView
-      navigationState={{ index, routes }}
-      renderScene={renderScene}
-      onIndexChange={setIndex}
-      initialLayout={{ width: layout.width }}
-      tabBarPosition="bottom"
-      commonOptions={{}}
-      renderTabBar={(props) => (
-        <TabBar
-          {...props}
-          style={styles.tabBar}
-          indicatorStyle={{ backgroundColor: "#0055ff00" }}
-          activeColor="#7D131C"
-          inactiveColor="#666666"
-          renderTabBarItem={(item) => (
-            <TabBarItem
-              {...item}
-              icon={() => (
-                <Image source={require(`@/assets/images/pencil.png`)} />
-              )}
-              style={
-                index === routes.findIndex((e) => e.key === item.route.key)
-                  ? styles.activeTab
-                  : styles.inActiveTab
-              }
-              // label={() => <Text>Hello</Text>}
-            />
-          )}
-        />
-      )}
-    />
-  );
+    <>
+      <NativeTabs tintColor={"#ff2335"} hidden={hideTabs}>
+        <NativeTabs.Trigger name="index" >
+          <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon sf={"house"} md={"home"} />
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="workout">
+          <NativeTabs.Trigger.Label>Workout</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon sf={"dumbbell"} md={"sports_gymnastics"} />
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="gyms">
+          <NativeTabs.Trigger.Label>Gyms</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon sf={"location.app.fill"} md={"location_on"} />
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="settings">
+          <NativeTabs.Trigger.Label>Settings</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon sf={"gearshape"} md={"settings"} />
+        </NativeTabs.Trigger>
+
+      </NativeTabs>
+    </>
+  )
 }
 
-const styles = StyleSheet.create({
-  inActiveTab: {},
-  activeTab: { backgroundColor: "#F9F1F2", borderRadius: 8 },
-  tabBar: { backgroundColor: "white", paddingBottom: 16 },
-});
+export default TabLayout;

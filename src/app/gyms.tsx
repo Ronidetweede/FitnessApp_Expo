@@ -1,4 +1,5 @@
 import { ThemedView } from "@/components/themed-view";
+import { Stack } from "expo-router";
 import {
     Image,
     Pressable,
@@ -29,8 +30,11 @@ const Barbell: excercise = {
 
 
 // Maak een flatlist header en een flatlist voor de reps enzo.
+// Stack voor oefening
 
-const Gyms = () => {
+
+
+function Gyms() {
   return (
     <ThemedView style={styles.main}>
       <ScrollView contentContainerStyle={styles.content}>
@@ -54,7 +58,6 @@ const Gyms = () => {
             <Text style={styles.bigText}>Barbell Bench Press</Text>
           </View>
         </View>
-
         <Pressable style={styles.buttonLined}>
           <Text style={styles.buttonLinedText}>+ Oefening toevoegen</Text>
         </Pressable>
@@ -65,7 +68,7 @@ const Gyms = () => {
       </ScrollView>
     </ThemedView>
   );
-};
+}
 
 const styles = StyleSheet.create({
   main: {

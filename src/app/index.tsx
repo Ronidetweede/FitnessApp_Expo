@@ -1,5 +1,6 @@
 import { ThemedView } from "@/components/themed-view";
-import { View , Text, SafeAreaView, StyleSheet, ScrollView, Image, FlatList} from "react-native";
+import { router } from "expo-router";
+import { View , Text, SafeAreaView, StyleSheet, ScrollView, Image, FlatList, Pressable} from "react-native";
 import { FlipInEasyX } from "react-native-reanimated";
 
 const Home = () => {
@@ -61,6 +62,7 @@ const Home = () => {
             <Image source={require('@/assets/images/dumbbell.png')} style={styles.image}></Image>
           </View>
           <View style={styles.valueCol}>
+            
             <Text style={styles.bigText}>Pull day</Text>
             <Text style={styles.text}>48 min - 4.320 kg volume</Text>
           </View>
