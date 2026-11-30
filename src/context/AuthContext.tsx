@@ -33,10 +33,20 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
     };
   }, []);
 
-  const signIn = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    return error ? error.message : null;
-  };
+const signIn = async (email: string, password: string) => {
+  console.log("Echte Supabase loginfunctie uitgevoerd");
+
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+  });
+
+  console.log("Gebruiker:", data.user?.id);
+  console.log("Sessie aanwezig:", !!data.session);
+  console.log("Fout:", error?.message);
+
+  return error ? error.message : null;
+};
 
   const signUp = async (email: string, password: string) => {
     const { data, error } = await supabase.auth.signUp({ email, password });

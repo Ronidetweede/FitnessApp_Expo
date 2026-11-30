@@ -1,9 +1,17 @@
 import { ThemedView } from "@/components/themed-view";
+import { AuthContext } from "@/context/AuthContext";
+import { supabase } from "@/lib/supabase";
 import { router } from "expo-router";
+import { useContext } from "react";
 import { View , Text, SafeAreaView, StyleSheet, ScrollView, Image, FlatList, Pressable} from "react-native";
 import { FlipInEasyX } from "react-native-reanimated";
 
+
 const Home = () => {
+
+  const {session} = useContext(AuthContext)
+
+  const user = session?.user;
 
   const today = new Date().toLocaleDateString("nl-Be");
 
@@ -11,7 +19,7 @@ const Home = () => {
     <ThemedView style={styles.main}>
       <ScrollView contentContainerStyle={styles.content}>
         <View>
-          <Text style={styles.greeting}>Hoi, Andie</Text>
+          <Text style={styles.greeting}>Hoi, {user?.email} </Text>
           <Text style={styles.date}>{today}</Text>
         </View>
 

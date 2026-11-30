@@ -17,6 +17,10 @@ const TabLayout = () => {
           <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon sf={"house"} md={"home"} />
         </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="login" >
+          <NativeTabs.Trigger.Label>Login</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon sf={"house"} md={"home"} />
+        </NativeTabs.Trigger>
         <NativeTabs.Trigger name="workout">
           <NativeTabs.Trigger.Label>Workout</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon sf={"dumbbell"} md={"sports_gymnastics"} />

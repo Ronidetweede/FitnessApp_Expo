@@ -11,8 +11,17 @@ const Login = () => {
 
   const onSignIn = async () => {
     setBusy(true);
-    setError(await signIn(email, password));
+
+    const result = await signIn(email, password);
+
+    setError(result);
     setBusy(false);
+
+    if (result === null) {
+      console.log("Succesvol ingelogd!");
+    } else {
+      console.log("Login mislukt:", result);
+    }
   };
 
   const onSignUp = async () => {
@@ -25,7 +34,7 @@ const Login = () => {
     <View style={styles.container}>
       <TextInput
         style={styles.input}
-        placeholder="E-mailadres"
+        placeholder="email"
         value={email}
         onChangeText={setEmail}
         autoCapitalize="none"
@@ -51,6 +60,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     padding: 24,
     gap: 12,
+    backgroundColor: "#FFFFFF",
   },
   input: {
     borderWidth: 1,
