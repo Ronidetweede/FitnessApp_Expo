@@ -29,6 +29,13 @@ export default function WorkoutLayout() {
             headerShown:false
             }}
       ></Stack.Screen>
+      <Stack.Screen name="makerout"
+          options={{
+            presentation:"modal",
+            animation:"slide_from_bottom",
+            headerShown:false
+            }}
+      ></Stack.Screen>
     </Stack>
   );
 }

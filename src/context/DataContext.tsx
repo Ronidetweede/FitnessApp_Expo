@@ -1,4 +1,4 @@
-import { Workout, Routine, RoutineExcercise, WorkoutSet } from "@/types";
+import { Workout, Routine, WorkoutSet } from "@/types/types";
 import { supabase } from "../lib/supabase";
 import { createContext, ReactNode, useContext, useEffect, useState } from "react";
 import { AuthContext } from "./AuthContext";
@@ -12,6 +12,7 @@ interface IDataContext {
   getWorkoutSetsById: (id : string) => Promise<WorkoutSet[] | undefined>;
   getMonthlyWorkoutTime : () => number;
   getMonthlyWorkouts: () => number;
+  reload : () => void;
 }
 
 export const DataContext = createContext<IDataContext>({
@@ -23,6 +24,7 @@ export const DataContext = createContext<IDataContext>({
     getWorkoutSetsById: async() => undefined,
     getMonthlyWorkoutTime: () => 0,
     getMonthlyWorkouts: () => 0,
+    reload: () => {},
 });
 
 
@@ -126,7 +128,7 @@ const DataProvider = ({children} : {children : ReactNode}) => {
             const workoutsData = await supabase.from("workouts").select("*")
             .eq("user_id",userId).order("finished_at", {ascending : false}); 
             
-            const routinesData = await supabase.from("routines").select("*, routine_excercises(*)")
+            const routinesData = await supabase.from("routines").select("*, routine_exercises(*, routine_sets(*))")
             .eq("user_id",userId); 
 
 
@@ -143,7 +145,7 @@ const DataProvider = ({children} : {children : ReactNode}) => {
         if(routinesData.error) {
             setError(routinesData.error.message);
         }else{
-            setWorkouts(routinesData.data);
+            setRoutines(routinesData.data);
         }
         setLoading(false);
     }
@@ -153,7 +155,7 @@ const DataProvider = ({children} : {children : ReactNode}) => {
         return () => {
             cancel = true;
         }
-    },[userId])
+    },[userId, trigger])
 
 return <>
     <DataContext.Provider value={{routines: routines, workouts: workouts
@@ -162,7 +164,8 @@ return <>
          getWorkoutById: getWorkoutById,
          getWorkoutSetsById: getWorkoutSetsById,
          getMonthlyWorkoutTime: getMonthlyWorkoutTime,
-         getMonthlyWorkouts: getMonthlyWorkouts
+         getMonthlyWorkouts: getMonthlyWorkouts,
+         reload : reload,
          }}>
 
         {children}

@@ -6,6 +6,7 @@ import { WorkoutContext } from "@/context/WorkoutContext";
 
 import {
   Alert,
+  FlatList,
   Image,
   Pressable,
   ScrollView,
@@ -13,15 +14,13 @@ import {
   Text,
   View
 } from "react-native";
-
-// Vragen - Hoe zorg ik ervoor dat wanner ik op bewerken klik de pagina bewerkt wordt en wnr ik op start druk dat het
+import { RoutineContext } from "@/context/RoutineContext";
 
 const Workout = () => {
 
-  
-
-  const {activeWorkout, startEmptyWorkout, cancelWorkout} = useContext(WorkoutContext);
+  const {activeWorkout, startEmptyWorkout, cancelWorkout, startRoutine} = useContext(WorkoutContext);
   const {routines, loading, error} = useContext(DataContext);
+  const {startEmptyRoutine} = useContext(RoutineContext);
 
     const confirmCancel = () => {
   Alert.alert(
@@ -40,7 +39,7 @@ const Workout = () => {
         },},]);};
 
 
-
+        console.log(routines);
 
   return (
     <ThemedView style={styles.main}>
@@ -51,35 +50,35 @@ const Workout = () => {
             Je vaste trainingen, klaar om te starten
           </Text>
         </View>
-        <Text>{routines.length} Opgeslagen Routines</Text>
           <Pressable style={!activeWorkout ? styles.buttonFilled : {display:"none"}}>
           <Text style={styles.buttonText} onPress={() => {startEmptyWorkout(); router.push("/tabs/workout/active")}}>Start Empty Workout</Text>
           </Pressable>
+        <Text>{routines.length} Opgeslagen Routines</Text>
+          <Pressable style={styles.buttonFilled}>
+            <Text style={styles.buttonText} onPress={() => {startEmptyRoutine(); router.push("/tabs/workout/makerout")}}>New Routine</Text>
+          </Pressable>
 
-
-      {routines.map((el) => (
-        <View key={el.id} style={styles.cardLined}>
+      <FlatList 
+        data={routines}
+        keyExtractor={(item) => item.id}
+        renderItem={({item}) => 
+          <View key={item.id} style={styles.cardLined}>
           <View style={styles.valueRow}>
-            <Text style={styles.bigText}>{el.name}</Text>
+            <Text style={styles.bigText}>{item.name}</Text>
             <View style={styles.valueRow}></View>
-              <Image
-                source={require("@/assets/images/pencil.png")}
-                style={styles.image}
-              ></Image>
-              <Text style={styles.textSmall}>Bewerken</Text>
               
           </View>
           <View style={styles.valueCol}>
-            <Text style={styles.text}>{el.routine_excercises.length} Oefeningen</Text>
-            {/* Hier kunnen de eerste 3 oefeningen in komen */}
+            <Text style={styles.text}>{item.routine_exercises ? item.routine_exercises.length : 0} Oefeningen</Text>
           </View>
-          <Pressable style={styles.buttonFilled}>
+          <Pressable onPress={() => {startRoutine(item); router.push("/tabs/workout/active")}} style={styles.buttonFilled}>
             <Text style={styles.buttonText}>Start Workout</Text>
           </Pressable>
 
         </View>
-        
-      ))}
+        }
+      />
+
         {/* Voorbeeld routine */}
         {/* <View style={styles.cardLined}>
           <View style={styles.valueRow}>

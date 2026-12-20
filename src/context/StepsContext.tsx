@@ -93,13 +93,22 @@ const StepProvider = ({children}: {children: ReactNode}) => {
     }, [isAvailable, hasPermission, stepGoalLoaded])
 
     useEffect(() => {
+    
+        let percentageSteps = 0;
+        
         if (steps !== 0) {
-            setStepPercentage(Math.floor((steps / stepGoal) * 100) );
-            
-        }else{
-            setStepPercentage(0);
-        } 
 
+            percentageSteps = Math.floor((steps / stepGoal) * 100);
+            
+            if(percentageSteps > 100){
+
+                percentageSteps = 100;
+
+            }
+        }
+        
+        setStepPercentage(percentageSteps);
+        
         if (stepGoal > steps) {
             setStepTodo(stepGoal - steps);
         }else{

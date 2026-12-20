@@ -1,7 +1,8 @@
-import { act, createContext, ReactNode, useState } from "react";
-import type { ActiveSet, ActiveWorkout, Exercise, Workout } from "../types";
+import { act, createContext, ReactNode, useContext, useState } from "react";
+import type { ActiveExercise, ActiveSet, ActiveWorkout, Exercise, Routine, Workout } from "../types/types";
 import excercisesData  from "@/Data/exercises.json";
 import { supabase } from "@/lib/supabase";
+import { DataContext } from "./DataContext";
 
 interface IWorkoutContext {
   activeWorkout: ActiveWorkout | null;
@@ -16,6 +17,7 @@ interface IWorkoutContext {
   cancelWorkout : () => void;
   finishWorkout: () => void;
   getExerciseById: (id: string) => Exercise | undefined;
+  startRoutine: (routine: Routine) => void;
 }
 
 export const WorkoutContext = createContext<IWorkoutContext>({
@@ -31,11 +33,14 @@ export const WorkoutContext = createContext<IWorkoutContext>({
   cancelWorkout: () => {},
   finishWorkout: () => {},
   getExerciseById: () => undefined,
+  startRoutine: () => {},
 });
 
 const WorkoutProvider = ({ children }: { children: ReactNode }) => {
   
   const [activeWorkout, setActiveWorkout] = useState<ActiveWorkout | null>(null);
+
+  const {reload} = useContext(DataContext);
 
   const excercises = excercisesData as Exercise[];
 
@@ -59,6 +64,41 @@ const WorkoutProvider = ({ children }: { children: ReactNode }) => {
   setActiveWorkout(newWorkout);
 
 };
+
+  const startRoutine = (routine : Routine) => {
+
+    if (activeWorkout) return;
+
+    const exercises: ActiveExercise[] = [];
+
+    routine.routine_exercises.forEach((exer) => {
+      
+      const exercise : Exercise | undefined = getExerciseById(exer.exercise_id);
+
+      if (exercise) {
+
+        exercises.push({
+          name: exercise.name,
+          exercise_id: exercise.id,
+          image: exercise.image,
+          sets: exer.routine_sets.map((set) => ({
+            set_Number: set.set_number,
+            weight: set.weight_kg ?? 0,
+            reps: set.reps ?? 0,
+            completed: false
+          }))
+        })
+      }
+    })
+
+    setActiveWorkout({
+      name: routine.name,
+      routine_id: routine.id,
+      started_at: new Date(),
+      exercises: exercises,
+    })
+    
+  };
 
   const finishWorkout = async() => {
 
@@ -92,7 +132,14 @@ const WorkoutProvider = ({ children }: { children: ReactNode }) => {
     const { error: setsError } = await supabase
      .from("workout_sets")
       .insert(workoutSets);
+
+      if(setsError){
+        console.log(setsError.message);
+        return;
+      }
+
     setActiveWorkout(null);
+    reload();
   };
   
 
@@ -243,6 +290,7 @@ const updateWeight = (setIndex: number, excerciseId : string, weight: number) =>
         cancelWorkout: cancelWorkout,
         finishWorkout: finishWorkout,
         getExerciseById: getExerciseById,
+        startRoutine: startRoutine,
       }}
     >
       {children}

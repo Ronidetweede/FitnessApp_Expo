@@ -8,7 +8,7 @@ import { ScrollView, View, Image, Text, Pressable, StyleSheet, FlatList, TextInp
 import { font, foregroundStyle } from "@expo/ui/swift-ui/modifiers";
 import { useContext, useEffect, useState } from "react";
 import { WorkoutContext } from "@/context/WorkoutContext";
-import type {  ActiveExercise, ActiveSet, Exercise, Workout, WorkoutSet } from "@/types";
+import type {  ActiveExercise, ActiveSet, Exercise, Workout, WorkoutSet } from "@/types/types";
 import { DataContext } from "@/context/DataContext";
 
 

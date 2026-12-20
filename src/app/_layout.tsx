@@ -12,6 +12,7 @@ import AuthProvider, { AuthContext,} from "../context/AuthContext";
 import DataProvider from "@/context/DataContext";
 import WorkoutProvider from "@/context/WorkoutContext";
 import StepProvider from "@/context/StepsContext";
+import RoutineProvider from "@/context/RoutineContext";
 
 
 const RootNavigator = () => {
@@ -48,11 +49,13 @@ const RootLayout = () => {
     <AuthProvider>
       <DataProvider>
         <WorkoutProvider>
+        <RoutineProvider>
         <StepProvider>
         <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
           <RootNavigator />
         </ThemeProvider>
         </StepProvider>
+        </RoutineProvider>
         </WorkoutProvider>
       </DataProvider>
     </AuthProvider>

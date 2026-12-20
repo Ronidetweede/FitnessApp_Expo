@@ -48,22 +48,47 @@ export interface WorkoutSet {
   reps: number;
 }
 
-export interface Routine{
+export interface Routine {
   id: string;
   user_id: string;
   name: string;
   created_at: string;
-  routine_excercises: RoutineExcercise[];
+  routine_exercises: RoutineExercise[];
 }
 
-export interface RoutineExcercise {
-  id: string,
-  routine_id: string,
-  excercise_id: string,
-  position: number,
-  target_sets: number;
-  target_reps_min: number;
-  target_reps_max: number;
+export interface RoutineExercise {
+  id: string;
+  routine_id: string;
+  exercise_id: string;
+  position: number;
+  routine_sets: RoutineSet[];
+}
+
+export interface RoutineSet {
+  id: string;
+  routine_exercise_id: string;
+  set_number: number;
+  weight_kg: number | null;
+  reps: number | null;
+}
+
+export interface ActiveRoutine {
+    name: string;
+    exercises: ActiveRoutineExercise[];
+}
+
+export interface ActiveRoutineExercise {
+    exercise_id: string;
+    name: string;
+    image: string;
+    position: number;
+    sets: ActiveRoutineSet[];
+}
+
+export interface ActiveRoutineSet{
+    set_number: number;
+    weight: number | null;
+    reps: number | null;
 }
 
 // Active Workout

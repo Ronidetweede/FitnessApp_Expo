@@ -3,9 +3,10 @@ import { StackScreen } from "expo-router/build/layouts/stack-utils/StackScreen.j
 import { ScrollView, View, Image, Text, Pressable, StyleSheet, FlatList, TextInput } from "react-native";
 import excercisesData  from "@/Data/exercises.json";
 import { useContext, useState } from "react";
-import type { Exercise } from "@/types";
+import type { Exercise } from "@/types/types";
 import { WorkoutContext } from "@/context/WorkoutContext";
 import { router } from "expo-router";
+import { RoutineContext } from "@/context/RoutineContext";
 
 
 const Search = () => {
@@ -16,9 +17,21 @@ const Search = () => {
   const [search, setSearch] = useState("");
   const filteredExcercises = excercises.filter((excercise ) => excercise.name.toLowerCase().includes(search?.toLowerCase())).slice(0,20);
 
-  const {addExercise} = useContext(WorkoutContext);
+  const {addExercise, activeWorkout} = useContext(WorkoutContext);
+  const {activeRoutine, addExerciseToRoutine} = useContext(RoutineContext);
 
   const baseUrl ="https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/";
+
+  const addExerciseToPage = (exercise : Exercise) => {
+    if (activeRoutine) {
+      addExerciseToRoutine(exercise)
+      console.log(exercise.name);
+    }
+    else {
+      addExercise(exercise);
+    }
+
+  }
   
 return<>
     <ThemedView style={[styles.main, {gap:10}]}>
@@ -32,7 +45,7 @@ return<>
           <Image source={{uri : baseUrl + item.image}} style={{width:50, height:50, borderRadius:24, borderColor:"#000000", borderWidth:1}}></Image>
           </Pressable>
           <Text>{item.name}</Text>
-          <Pressable onPress={() => addExercise(item)} style={{borderWidth:1, borderColor:"#000000", padding:10}}><Text>Add Excercise</Text></Pressable>
+          <Pressable onPress={() => addExerciseToPage(item)} style={{borderWidth:1, borderColor:"#000000", padding:10}}><Text>Add Excercise</Text></Pressable>
         </View>
         }
         ListEmptyComponent={<Text>Geen oefeningen gevonden</Text>}
