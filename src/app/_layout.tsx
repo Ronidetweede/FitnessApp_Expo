@@ -1,16 +1,62 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import {
+  Stack,
+  DarkTheme,
+  DefaultTheme,
+  ThemeProvider,
+} from "expo-router";
 
-import AppTabs from '@/components/app-tabs';
+import { useContext } from "react";
+import {ActivityIndicator,View,useColorScheme,} from "react-native";
 
-SplashScreen.preventAutoHideAsync();
+import AuthProvider, { AuthContext,} from "../context/AuthContext";
+import DataProvider from "@/context/DataContext";
+import WorkoutProvider from "@/context/WorkoutContext";
+import StepProvider from "@/context/StepsContext";
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+
+const RootNavigator = () => {
+  const { session, loading } = useContext(AuthContext);
+
+  if (loading) {
+    return (
+      <View style={{ flex: 1, justifyContent: "center" }}>
+        <ActivityIndicator size="large" />
+      </View>
+    );
+  }
+
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AppTabs />
-    </ThemeProvider>
+    <Stack screenOptions={{ headerShown: false }}>
+
+      <Stack.Protected guard={session === null}>
+        <Stack.Screen name="login" />
+      </Stack.Protected>
+
+      <Stack.Protected guard={session !== null}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="workout" options={{headerShown:false}}/>
+      </Stack.Protected>
+
+    </Stack>
   );
-}
+};
+
+const RootLayout = () => {
+  const colorScheme = useColorScheme();
+
+  return (
+    <AuthProvider>
+      <DataProvider>
+        <WorkoutProvider>
+        <StepProvider>
+        <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
+          <RootNavigator />
+        </ThemeProvider>
+        </StepProvider>
+        </WorkoutProvider>
+      </DataProvider>
+    </AuthProvider>
+  );
+};
+
+export default RootLayout;

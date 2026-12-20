@@ -1,8 +1,22 @@
 import { defaultTabsSlotRender } from "expo-router/build/ui/TabSlot.js"
 import { ScrollView , StyleSheet, Image, View, Text, Pressable} from "react-native";
 import { ThemedView } from "@/components/themed-view";
+import { useContext } from "react";
+import { AuthContext } from "@/context/AuthContext";
+import { Button } from "react-native";
+import { StepContext } from "@/context/StepsContext";
 
-const settings = () => {
+const Settings = () => {
+
+    const {session} = useContext(AuthContext)
+
+    const user = session?.user;
+
+    const {stepGoal} = useContext(StepContext);
+
+    const { signOut } = useContext(AuthContext);
+
+    const {updateStepGoal} = useContext(StepContext);
 
     return (
         <>
@@ -18,12 +32,12 @@ const settings = () => {
             <View style={styles.cardLined}>
                 <Text>Dagelijks stappendoel</Text>
                 <View style={styles.valueRow}>
-                    <Pressable><Text>-</Text></Pressable>
+                    <Pressable onPress={() => updateStepGoal(stepGoal - 500)} style={{padding:10, backgroundColor:"#6e6e6e", borderRadius:8}}><Text style={{color:"#FFFFFF"}} >-</Text></Pressable>
                         <View>
-                            <Text style={styles.bigText}>8.000 Steps</Text>
+                            <Text style={styles.bigText}>{stepGoal} Steps</Text>
                             <Text style={styles.textSmall}>stappen per dag</Text>
                         </View>
-                    <Pressable><Text>+</Text></Pressable>
+                    <Pressable onPress={() => updateStepGoal(stepGoal + 500)} style={{padding:10, backgroundColor:"#6e6e6e", borderRadius:8}}><Text style={{color:"#FFFFFF"}} >+</Text></Pressable>
                 </View>
             </View>
             </View>
@@ -41,7 +55,7 @@ const settings = () => {
                 <View>
                     <Image></Image>
                     <View>
-                        <Text style={styles.bigText}>Andie de Vries</Text>
+                        <Text style={styles.bigText}>{user?.email}</Text>
                         <Text>Profiel Instellingen</Text>
                     </View>
                 </View>
@@ -50,13 +64,14 @@ const settings = () => {
 
             </View>
             </View>
+            <Button title="Uitloggen" onPress={signOut} />
         </ScrollView>
         </ThemedView>
         </>
     )
 }
 
-export default settings;
+export default Settings;
 
 const styles = StyleSheet.create({
 

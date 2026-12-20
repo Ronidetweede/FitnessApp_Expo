@@ -1,6 +1,11 @@
 import { ThemedView } from "@/components/themed-view";
-import { router, Stack } from "expo-router";
+import { DataContext } from "@/context/DataContext";
+import { router, Stack, useFocusEffect } from "expo-router";
+import { useCallback, useContext } from "react";
+import { WorkoutContext } from "@/context/WorkoutContext";
+
 import {
+  Alert,
   Image,
   Pressable,
   ScrollView,
@@ -12,6 +17,31 @@ import {
 // Vragen - Hoe zorg ik ervoor dat wanner ik op bewerken klik de pagina bewerkt wordt en wnr ik op start druk dat het
 
 const Workout = () => {
+
+  
+
+  const {activeWorkout, startEmptyWorkout, cancelWorkout} = useContext(WorkoutContext);
+  const {routines, loading, error} = useContext(DataContext);
+
+    const confirmCancel = () => {
+  Alert.alert(
+    "Workout annuleren?",
+    "Je verliest alle gegevens van deze training.",
+    [
+      {
+        text: "Nee",
+        style: "cancel",
+      },
+      {
+        text: "Ja, annuleren",
+        style: "destructive",
+        onPress: () => {
+          cancelWorkout();
+        },},]);};
+
+
+
+
   return (
     <ThemedView style={styles.main}>
       <ScrollView contentContainerStyle={styles.content}>
@@ -21,52 +51,37 @@ const Workout = () => {
             Je vaste trainingen, klaar om te starten
           </Text>
         </View>
-        <Text>3 Opgeslagen Routines</Text>
-        <View style={styles.cardLined}>
-          <View style={styles.valueRow}>
-            <Text style={styles.bigText}>Push Day</Text>
-            <View style={styles.valueRow}>
-              <Image
-                source={require("@/assets/images/pencil.png")}
-                style={styles.image}
-              ></Image>
-              <Text style={styles.textSmall}>Bewerken</Text>
-            </View>
-          </View>
-          <View style={styles.valueCol}>
-            <Text style={styles.text}>3 Oefeningen</Text>
-            <Text style={styles.textSmall}>
-              Bench press - Shoulder press - Tricep pushdown
-            </Text>
-          </View>
-            
-          <Pressable style={styles.buttonFilled} onPress={() => router.push("/workout/1")}>
-            <Text style={styles.buttonText}>Start Workout</Text>
+        <Text>{routines.length} Opgeslagen Routines</Text>
+          <Pressable style={!activeWorkout ? styles.buttonFilled : {display:"none"}}>
+          <Text style={styles.buttonText} onPress={() => {startEmptyWorkout(); router.push("/tabs/workout/active")}}>Start Empty Workout</Text>
           </Pressable>
-        </View>
-        <View style={styles.cardLined}>
-          <View style={styles.valueRow}>
-            <Text style={styles.bigText}>Push Day</Text>
-            <View style={styles.valueRow}>
-              <Image
-                source={require("@/assets/images/pencil.png")}
-                style={styles.image}
-              ></Image>
-              <Text style={styles.textSmall}>Bewerken</Text>
-            </View>
-          </View>
-          <View style={styles.valueCol}>
-            <Text style={styles.text}>3 Oefeningen</Text>
-            <Text style={styles.textSmall}>
-              Bench press - Shoulder press - Tricep pushdown
-            </Text>
-          </View>
-          <Pressable style={styles.buttonFilled}>
-            <Text style={styles.buttonText}>Start Workout</Text>
-          </Pressable>
-        </View>
 
-        <View style={styles.cardLined}>
+
+      {routines.map((el) => (
+        <View key={el.id} style={styles.cardLined}>
+          <View style={styles.valueRow}>
+            <Text style={styles.bigText}>{el.name}</Text>
+            <View style={styles.valueRow}></View>
+              <Image
+                source={require("@/assets/images/pencil.png")}
+                style={styles.image}
+              ></Image>
+              <Text style={styles.textSmall}>Bewerken</Text>
+              
+          </View>
+          <View style={styles.valueCol}>
+            <Text style={styles.text}>{el.routine_excercises.length} Oefeningen</Text>
+            {/* Hier kunnen de eerste 3 oefeningen in komen */}
+          </View>
+          <Pressable style={styles.buttonFilled}>
+            <Text style={styles.buttonText}>Start Workout</Text>
+          </Pressable>
+
+        </View>
+        
+      ))}
+        {/* Voorbeeld routine */}
+        {/* <View style={styles.cardLined}>
           <View style={styles.valueRow}>
             <Text style={styles.bigText}>Push Day</Text>
             <View style={styles.valueRow}>
@@ -86,13 +101,45 @@ const Workout = () => {
           <Pressable style={styles.buttonFilled}>
             <Text style={styles.buttonText}>Start Workout</Text>
           </Pressable>
-        </View>
+        </View> */}
+
+        
+
       </ScrollView>
+      <Pressable onPress={() => router.push("/tabs/workout/active")}>
+      <View style={activeWorkout ? styles.currentWorkout : {display:"none"}}>
+          <Pressable onPress={() => router.push("/tabs/workout/active")}><Text style={{color:"#000000",backgroundColor:"#d3d3d3", padding: 10, borderRadius:24}}>^</Text></Pressable>
+          <View style={styles.statusOuter}><View style={styles.statusInner} /></View>
+          <View>
+          <Text>Current Workout</Text>
+          <Text style={{alignSelf:"center", color:"#a4a4a4"}}>{activeWorkout?.name}FAF</Text>
+
+          </View>
+          <Pressable onPress={() => confirmCancel()}><Text style={{color:"#ff2828", backgroundColor:"#d3d3d3", padding: 10, borderRadius:24}}>X</Text></Pressable>
+      </View>
+      </Pressable>
     </ThemedView>
   );
 };
 
 const styles = StyleSheet.create({
+  currentWorkout: {
+    display:"flex", flexDirection:"row",justifyContent:"center", gap:20,
+    backgroundColor:"#F8F8F8", borderRadius: 20, marginBottom:100, padding:20, alignSelf:"center"},
+    statusOuter: {
+  width: 18,
+  height: 18,
+  borderRadius: 9,
+  backgroundColor: "rgba(76, 195, 32, 0.2)",
+  justifyContent: "center",
+  alignItems: "center",
+},
+statusInner: {
+  width: 10,
+  height: 10,
+  borderRadius: 5,
+  backgroundColor: "#4CC320",
+},
   main: {
     paddingLeft: 16,
     paddingRight: 16,
