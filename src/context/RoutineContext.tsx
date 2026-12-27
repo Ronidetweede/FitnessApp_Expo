@@ -1,20 +1,23 @@
 import { ActiveRoutine, ActiveRoutineSet, Exercise } from "@/types/types";
 import { validatePathConfig } from "expo-router/build/react-navigation/index.js";
 import { act, Children, createContext, ReactNode, useContext, useState } from "react";
-import excercisesData  from "@/Data/exercises.json";
+import exercisesData  from "@/Data/exercises.json";
 import { supabase } from "@/lib/supabase";
 import {DataContext} from "./DataContext";
+import {AuthContext} from "./AuthContext";
+import { Alert } from "react-native";
 
 interface IRoutineContext {
     activeRoutine: ActiveRoutine | null,
     startEmptyRoutine : () => void,
     addExerciseToRoutine : (exercise: Exercise) => void;
-    deleteExercise: (excerciseId: string) => void;
-    addSetToExercise: (excerciseId: string) => void;
-    deleteSet: (setNumber : number, excerciseId: string) => void;
+    deleteExercise: (exerciseId: string) => void;
+    addSetToExercise: (exerciseId: string) => void;
+    deleteSet: (setNumber : number, exerciseId: string) => void;
     updateName: (name: string) => void;
     cancelRoutine: () => void;
     finishRoutine: () => Promise<void>;
+    deleteRoutine: (routineId: string) => Promise<void>;
 }
 
 export const RoutineContext = createContext<IRoutineContext>({
@@ -27,13 +30,17 @@ export const RoutineContext = createContext<IRoutineContext>({
     updateName: () => {},
     cancelRoutine: () => {},
     finishRoutine: async () => {},
+    deleteRoutine: async () => {}
 });
 
 const RoutineProvider = ({children} : {children: ReactNode}) => {
 
+    const {session} = useContext(AuthContext)
+    
     const [activeRoutine, setActiveRoutine] = useState<ActiveRoutine | null>(null);
+    const userId = session?.user.id;
 
-    const excercises = excercisesData as Exercise[];
+    const exercises = exercisesData as Exercise[];
 
     const {reload} = useContext(DataContext);
     
@@ -113,12 +120,12 @@ const RoutineProvider = ({children} : {children: ReactNode}) => {
   }
 
 
-    const addExerciseToRoutine = (excercise: Exercise) => {
+    const addExerciseToRoutine = (exercise: Exercise) => {
 
         if (!activeRoutine) return;
 
         if (activeRoutine.exercises.find(
-            (el) => el.exercise_id === excercise.id
+            (existingExercise) => existingExercise.exercise_id === exercise.id
         )) return;
 
         setActiveRoutine({
@@ -126,13 +133,13 @@ const RoutineProvider = ({children} : {children: ReactNode}) => {
             exercises: [
                 ...activeRoutine.exercises,
                 {
-                    exercise_id: excercise.id,
-                    image: excercise.image,
-                    name: excercise.name,
+                    exercise_id: exercise.id,
+                    image: exercise.image,
+                    name: exercise.name,
                     position: activeRoutine.exercises.length + 1,
                     sets: [
                         {
-                            set_number: 1,
+                            setNumber: 1,
                             weight: null,
                             reps: null
                         }
@@ -146,18 +153,18 @@ const RoutineProvider = ({children} : {children: ReactNode}) => {
 
         if (!activeRoutine) return;
 
-        const indexExercise = activeRoutine.exercises.findIndex(
-            (el) => el.exercise_id === exerciseId
+        const exerciseIndex = activeRoutine.exercises.findIndex(
+            (exercise) => exercise.exercise_id === exerciseId
         );
 
-        if (indexExercise === -1) return;
+        if (exerciseIndex === -1) return;
 
         const newExercises = [...activeRoutine.exercises];
 
-        newExercises.splice(indexExercise, 1);
+        newExercises.splice(exerciseIndex, 1);
 
-        const updatedExercises = newExercises.map((el, index) => ({
-            ...el,
+        const updatedExercises = newExercises.map((exercise, index) => ({
+            ...exercise,
             position: index + 1
         }));
 
@@ -167,27 +174,27 @@ const RoutineProvider = ({children} : {children: ReactNode}) => {
         });
     };
 
-    const addSetToExercise = (excerciseId: string) => {
+    const addSetToExercise = (exerciseId: string) => {
 
     if (!activeRoutine) return;
 
-    const indexExercise = activeRoutine.exercises.findIndex(
-        (el) => el.exercise_id === excerciseId
+    const exerciseIndex = activeRoutine.exercises.findIndex(
+        (exercise) => exercise.exercise_id === exerciseId
     );
 
-    if (indexExercise === -1) return;
+    if (exerciseIndex === -1) return;
 
     const newExercises = [...activeRoutine.exercises];
 
     const newSet: ActiveRoutineSet = {
-        set_number: newExercises[indexExercise].sets.length + 1,
+        setNumber: newExercises[exerciseIndex].sets.length + 1,
         weight: null,
         reps: null
     };
 
-    newExercises[indexExercise] = {
-        ...newExercises[indexExercise],
-        sets: [...newExercises[indexExercise].sets, newSet]
+    newExercises[exerciseIndex] = {
+        ...newExercises[exerciseIndex],
+        sets: [...newExercises[exerciseIndex].sets, newSet]
     };
 
     setActiveRoutine({
@@ -196,31 +203,67 @@ const RoutineProvider = ({children} : {children: ReactNode}) => {
     });
 };
 
-    const deleteSet = (setIndex: number, excerciseId: string) => {
+    const deleteRoutine = async(routineId : string) => {
+        if(!userId) return;
+
+          Alert.alert(
+        "Routine verwijderen?",
+        "Je verliest alle gegevens van deze routine.",
+        [
+        {
+            text: "Nee",
+            style: "cancel",
+        },
+        {
+            text: "Ja, verwijderen",
+            style: "destructive",
+            onPress: async() => {
+                const {error} = await supabase
+                .from("routines")
+                .delete()
+                .eq("id", routineId)
+                .eq("user_id", userId);
+
+                if (error) {
+                    console.log(error.message);
+                    return;
+                }
+                reload();
+                },
+      },
+    ]
+  );
+
+
+    } 
+
+    const deleteSet = (setIndex: number, exerciseId: string) => {
 
     if (!activeRoutine) return;
 
-    const indexExercise = activeRoutine.exercises.findIndex(
-        (el) => el.exercise_id === excerciseId
+    const exerciseIndex = activeRoutine.exercises.findIndex(
+        (exercise) => exercise.exercise_id === exerciseId
     );
 
-    if (indexExercise === -1) return;
+    if (exerciseIndex === -1) return;
 
     const newExercises = [...activeRoutine.exercises];
 
-    const newSets = [...newExercises[indexExercise].sets];
+    const newSets = [...newExercises[exerciseIndex].sets];
 
     if (setIndex < 0 || setIndex >= newSets.length) return;
 
     newSets.splice(setIndex, 1);
+    
+    if(newSets.length === 0) return;
 
-    const updatedSets = newSets.map((el, index) => ({
-        ...el,
-        set_number: index + 1
+    const updatedSets = newSets.map((set, index) => ({
+        ...set,
+        setNumber: index + 1
     }));
 
-    newExercises[indexExercise] = {
-        ...newExercises[indexExercise],
+    newExercises[exerciseIndex] = {
+        ...newExercises[exerciseIndex],
         sets: updatedSets
     };
 
@@ -243,6 +286,7 @@ const RoutineProvider = ({children} : {children: ReactNode}) => {
             updateName,
             cancelRoutine,
             finishRoutine,
+            deleteRoutine,
 
             }} >
 

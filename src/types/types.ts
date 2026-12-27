@@ -34,12 +34,12 @@ export interface Workout {
   user_id: string;
   routine_id: string | null;
   name: string;
-  started_at: Date;
-  finished_at: Date;
+  started_at: string;
+  finished_at: string;
 }
 
 export interface WorkoutSet {
-  id: string;
+  id?: string;
   workout_id: string;
   exercise_id: string;
   exercise_position: number;
@@ -86,7 +86,7 @@ export interface ActiveRoutineExercise {
 }
 
 export interface ActiveRoutineSet{
-    set_number: number;
+    setNumber: number;
     weight: number | null;
     reps: number | null;
 }
@@ -109,7 +109,7 @@ export interface ActiveWorkout {
 }
 
 export interface ActiveSet{
-  set_Number: number;
+  setNumber: number;
   weight: number;
   reps: number;
   completed: boolean;

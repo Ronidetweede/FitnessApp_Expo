@@ -3,27 +3,29 @@ import { Pedometer } from "expo-sensors";
 import { useState, useEffect, ReactNode, createContext, useContext } from "react";
 import {AuthContext} from "./AuthContext";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import type { StoredSteps } from "@/types";
+import type { StoredSteps } from "@/types/types";
+import { Linking } from "react-native";
 
 interface IStepsContext {
     steps: number,
     stepGoal: number,
     stepPercentage: number,
-    stepTodo: number,
+    remainingSteps: number,
     isAvailable: boolean,
     hasPermission: boolean
     updateStepGoal: (stepGoal : number) => void;
+    checkAvailable: () => void;
 }
 
 export const StepContext = createContext<IStepsContext>({
     steps: 0,
     stepGoal: 8000,
     stepPercentage: 0,
-    stepTodo: 0,
+    remainingSteps: 0,
     isAvailable: false,
     hasPermission: false,
     updateStepGoal: () => {},
-
+    checkAvailable: () => {},
 });
 
 const StepProvider = ({children}: {children: ReactNode}) => {
@@ -33,11 +35,13 @@ const StepProvider = ({children}: {children: ReactNode}) => {
 
     const [steps, setSteps] = useState(0);
     const [stepGoal, setStepGoal] = useState(8000);
-    const [stepTodo, setStepTodo] = useState(0);
+    const [remainingSteps, setRemainingSteps] = useState(0);
     const [stepPercentage, setStepPercentage] = useState(0);
+    const [savedSteps, setSavedSteps] = useState(0);
     const [isAvailable, setIsAvailable] = useState(false);
     const [hasPermission, setHasPermission] = useState(false);
     const [stepGoalLoaded, setStepGoalLoaded] = useState(false);
+    const [stepsLoaded, setStepsLoaded] = useState(false);
 
     useEffect(() => {
          if (!userId || !stepGoalLoaded) return;
@@ -51,11 +55,11 @@ const StepProvider = ({children}: {children: ReactNode}) => {
     }, [userId, stepGoalLoaded]);
 
     useEffect(() => {
-        if (!userId || !stepGoalLoaded) return;
+        if (!userId || !stepGoalLoaded || !stepsLoaded) return;
 
          saveStepsAsyncStorage();
 
-    }, [steps, stepGoal, userId, stepGoalLoaded]);
+    }, [steps, stepGoal, userId, stepGoalLoaded, stepsLoaded]);
 
     useEffect(()=> {
 
@@ -73,8 +77,8 @@ const StepProvider = ({children}: {children: ReactNode}) => {
 
             if(error) return
 
-            setStepGoalLoaded(true);
             setStepGoal(data.step_goal)
+            setStepGoalLoaded(true);
         }
 
         loadStepGoal();
@@ -82,15 +86,13 @@ const StepProvider = ({children}: {children: ReactNode}) => {
 
     useEffect(()=> {
 
-        if(!isAvailable || !hasPermission) return;
-        
-        const startingSteps = steps;
+        if(!isAvailable || !hasPermission || !userId || !stepsLoaded) return;
 
-        const subscription = Pedometer.watchStepCount((result) => {setSteps(startingSteps + result.steps)});
+        const subscription = Pedometer.watchStepCount((result) => {setSteps(savedSteps + result.steps)});
 
         return() => subscription.remove();
 
-    }, [isAvailable, hasPermission, stepGoalLoaded])
+    }, [isAvailable, hasPermission,savedSteps, userId, stepsLoaded])
 
     useEffect(() => {
     
@@ -110,9 +112,9 @@ const StepProvider = ({children}: {children: ReactNode}) => {
         setStepPercentage(percentageSteps);
         
         if (stepGoal > steps) {
-            setStepTodo(stepGoal - steps);
+            setRemainingSteps(stepGoal - steps);
         }else{
-            setStepTodo(0);
+            setRemainingSteps(0);
         }
     }, [steps, stepGoal])
 
@@ -147,17 +149,22 @@ const StepProvider = ({children}: {children: ReactNode}) => {
     const loadStepsAsyncStorage = async () => {
         if(!userId) return;
 
-
         const today = new Date().toDateString();
 
         const storedStepsJSON = await AsyncStorage.getItem(`dailysteps_${userId}`);
 
-        if(!storedStepsJSON) return;
+        if(!storedStepsJSON){
+            setSteps(0);
+            setSavedSteps(0);
+            setStepsLoaded(true);
+            return;
+        };
 
         const storedStepsData : StoredSteps = JSON.parse(storedStepsJSON);
 
         if (storedStepsData.date === today) {
             setSteps(storedStepsData.steps);
+            setSavedSteps(storedStepsData.steps);
             setStepGoal(storedStepsData.step_goal);            
         }else{
             const {error} = await supabase
@@ -180,24 +187,28 @@ const StepProvider = ({children}: {children: ReactNode}) => {
             );
 
             setSteps(0);
+            setSavedSteps(0);
             setStepGoal(storedStepsData.step_goal);
         }
+        setStepsLoaded(true);
     }
 
-
     const checkAvailable = async() => {
+
 
         const available = await Pedometer.isAvailableAsync();
         setIsAvailable(available);
 
-        if(available){
-            const hasPermission = (await Pedometer.getPermissionsAsync()).granted;
-            setHasPermission(hasPermission);
-        }
+        if(!available) return;
 
-        const permission = await Pedometer.getPermissionsAsync();
+        const permission = await Pedometer.requestPermissionsAsync();
 
-        setHasPermission(permission.granted);
+        if (permission.granted || !permission.canAskAgain) {
+            await Linking.openSettings();
+        return;
+    }
+        const result = await Pedometer.requestPermissionsAsync();
+        setHasPermission(result.granted);
 
     }
 
@@ -243,10 +254,12 @@ const StepProvider = ({children}: {children: ReactNode}) => {
             steps, 
             stepGoal, 
             stepPercentage,
-            stepTodo,
+            remainingSteps,
             isAvailable, 
             hasPermission,
             updateStepGoal,
+            checkAvailable,
+
             }}>
         {children}
         </StepContext.Provider>

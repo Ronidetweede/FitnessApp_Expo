@@ -1,24 +1,20 @@
 import { NativeTabs } from "expo-router/build/native-tabs/NativeTabs.js";
-
-// AI zei dit, idk of goed
 import { useSegments  } from "expo-router";
 
 const TabLayout = () => {
 
-  // AI
   const segments = useSegments();
-  // AI
   const hideTabs = segments.includes("[id]");
 
   return (
     <>
-      <NativeTabs tintColor={"#ff2335"} hidden={hideTabs}>
+      <NativeTabs
+        backgroundColor="#222225"
+        iconColor={{ default: "#A1A1AA", selected: "#ff2335" }}
+        labelStyle={{ default: { color: "#A1A1AA" }, selected: { color: "#ff2335" } }}
+        tintColor={"#ff2335"} hidden={hideTabs}>
         <NativeTabs.Trigger name="index" >
           <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon sf={"house"} md={"home"} />
-        </NativeTabs.Trigger>
-        <NativeTabs.Trigger name="login" >
-          <NativeTabs.Trigger.Label>Login</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon sf={"house"} md={"home"} />
         </NativeTabs.Trigger>
         <NativeTabs.Trigger name="workout">

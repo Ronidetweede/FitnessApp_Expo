@@ -1,12 +1,12 @@
+import { pageStyles } from "@/constants/pageStyles";
 import { ThemedView } from "@/components/themed-view";
 import { DataContext } from "@/context/DataContext";
-import { router, Stack, useFocusEffect } from "expo-router";
-import { useCallback, useContext } from "react";
+import { router } from "expo-router";
+import { useContext } from "react";
 import { WorkoutContext } from "@/context/WorkoutContext";
 
 import {
   Alert,
-  FlatList,
   Image,
   Pressable,
   ScrollView,
@@ -19,8 +19,8 @@ import { RoutineContext } from "@/context/RoutineContext";
 const Workout = () => {
 
   const {activeWorkout, startEmptyWorkout, cancelWorkout, startRoutine} = useContext(WorkoutContext);
-  const {routines, loading, error} = useContext(DataContext);
-  const {startEmptyRoutine} = useContext(RoutineContext);
+  const {routines} = useContext(DataContext);
+  const {startEmptyRoutine, deleteRoutine} = useContext(RoutineContext);
 
     const confirmCancel = () => {
   Alert.alert(
@@ -39,82 +39,60 @@ const Workout = () => {
         },},]);};
 
 
-        console.log(routines);
-
   return (
-    <ThemedView style={styles.main}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View>
-          <Text style={styles.greeting}>Workout</Text>
-          <Text style={styles.textSmall}>
+    <ThemedView style={[pageStyles.screen, pageStyles.tab]}>
+      <ScrollView contentContainerStyle={pageStyles.content}>
+        <View style={pageStyles.header}>
+          <Text style={pageStyles.title}>Workout</Text>
+          <Text style={pageStyles.subtitle}>
             Je vaste trainingen, klaar om te starten
           </Text>
         </View>
-          <Pressable style={!activeWorkout ? styles.buttonFilled : {display:"none"}}>
-          <Text style={styles.buttonText} onPress={() => {startEmptyWorkout(); router.push("/tabs/workout/active")}}>Start Empty Workout</Text>
+          <Pressable style={!activeWorkout ? styles.action : { display: "none" }}>
+          <Text style={styles.actionText} onPress={() => {startEmptyWorkout(); router.push("/tabs/workout/active-workout")}}>Start Empty Workout</Text>
           </Pressable>
-        <Text>{routines.length} Opgeslagen Routines</Text>
-          <Pressable style={styles.buttonFilled}>
-            <Text style={styles.buttonText} onPress={() => {startEmptyRoutine(); router.push("/tabs/workout/makerout")}}>New Routine</Text>
-          </Pressable>
-
-      <FlatList 
-        data={routines}
-        keyExtractor={(item) => item.id}
-        renderItem={({item}) => 
-          <View key={item.id} style={styles.cardLined}>
-          <View style={styles.valueRow}>
-            <Text style={styles.bigText}>{item.name}</Text>
-            <View style={styles.valueRow}></View>
-              
-          </View>
-          <View style={styles.valueCol}>
-            <Text style={styles.text}>{item.routine_exercises ? item.routine_exercises.length : 0} Oefeningen</Text>
-          </View>
-          <Pressable onPress={() => {startRoutine(item); router.push("/tabs/workout/active")}} style={styles.buttonFilled}>
-            <Text style={styles.buttonText}>Start Workout</Text>
+        <Text style={styles.sectionTitle}>{routines.length} Opgeslagen Routines</Text>
+          <Pressable style={styles.action}>
+            <Text style={styles.actionText} onPress={() => {startEmptyRoutine(); router.push("/tabs/workout/create-routine")}}>New Routine</Text>
           </Pressable>
 
-        </View>
-        }
-      />
-
-        {/* Voorbeeld routine */}
-        {/* <View style={styles.cardLined}>
-          <View style={styles.valueRow}>
-            <Text style={styles.bigText}>Push Day</Text>
+      {routines.map((item) => (
+        <View key={item.id} style={styles.cardLined}>
             <View style={styles.valueRow}>
-              <Image
-                source={require("@/assets/images/pencil.png")}
-                style={styles.image}
-              ></Image>
-              <Text style={styles.textSmall}>Bewerken</Text>
+                <Text style={styles.bigText}>{item.name}</Text>
+                <Pressable onPress={() => deleteRoutine(item.id)} style={styles.removeButton}><Text style={styles.removeText}>X</Text></Pressable>
+                
             </View>
-          </View>
-          <View style={styles.valueCol}>
-            <Text style={styles.text}>3 Oefeningen</Text>
-            <Text style={styles.textSmall}>
-              Bench press - Shoulder press - Tricep pushdown
-            </Text>
-          </View>
-          <Pressable style={styles.buttonFilled}>
-            <Text style={styles.buttonText}>Start Workout</Text>
-          </Pressable>
-        </View> */}
 
-        
+            <View style={styles.valueCol}>
+                <Text style={styles.text}>
+                    {item.routine_exercises?.length ?? 0} Oefeningen
+                </Text>
+            </View>
+
+            <Pressable
+                onPress={() => {
+                    startRoutine(item);
+                    router.push("/tabs/workout/active-workout");
+                }}
+                style={styles.buttonFilled}
+            >
+                <Text style={styles.buttonText}>Start Workout</Text>
+            </Pressable>
+        </View>
+))}
 
       </ScrollView>
-      <Pressable onPress={() => router.push("/tabs/workout/active")}>
-      <View style={activeWorkout ? styles.currentWorkout : {display:"none"}}>
-          <Pressable onPress={() => router.push("/tabs/workout/active")}><Text style={{color:"#000000",backgroundColor:"#d3d3d3", padding: 10, borderRadius:24}}>^</Text></Pressable>
+      <Pressable onPress={() => router.push("/tabs/workout/active-workout")}>
+      <View style={activeWorkout ? styles.currentWorkout : { display: "none" }}>
+          <Pressable onPress={() => router.push("/tabs/workout/active-workout")}><Text style={styles.expand}>^</Text></Pressable>
           <View style={styles.statusOuter}><View style={styles.statusInner} /></View>
-          <View>
-          <Text>Current Workout</Text>
-          <Text style={{alignSelf:"center", color:"#a4a4a4"}}>{activeWorkout?.name}FAF</Text>
+          <View style={styles.workoutInfo}>
+          <Text style={styles.workoutLabel}>Current Workout</Text>
+          <Text style={styles.workoutName}>{activeWorkout?.name}</Text>
 
           </View>
-          <Pressable onPress={() => confirmCancel()}><Text style={{color:"#ff2828", backgroundColor:"#d3d3d3", padding: 10, borderRadius:24}}>X</Text></Pressable>
+          <Pressable onPress={() => confirmCancel()}><Text style={styles.cancel}>X</Text></Pressable>
       </View>
       </Pressable>
     </ThemedView>
@@ -122,102 +100,128 @@ const Workout = () => {
 };
 
 const styles = StyleSheet.create({
-  currentWorkout: {
-    display:"flex", flexDirection:"row",justifyContent:"center", gap:20,
-    backgroundColor:"#F8F8F8", borderRadius: 20, marginBottom:100, padding:20, alignSelf:"center"},
-    statusOuter: {
-  width: 18,
-  height: 18,
-  borderRadius: 9,
-  backgroundColor: "rgba(76, 195, 32, 0.2)",
-  justifyContent: "center",
-  alignItems: "center",
-},
-statusInner: {
-  width: 10,
-  height: 10,
-  borderRadius: 5,
-  backgroundColor: "#4CC320",
-},
-  main: {
-    paddingLeft: 16,
-    paddingRight: 16,
-    flex: 1,
-    backgroundColor: "#fff",
-    paddingTop: 50,
-  },
-  imageContainer: {
-    width: 38,
-    height: 38,
-    borderRadius: 8,
-    backgroundColor: "#66666643",
-    display: "flex",
+    removeButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     justifyContent: "center",
     alignItems: "center",
+    backgroundColor: "#261114",
   },
-  image: { alignSelf: "center" },
-  rowWorkout: {
-    flexDirection: "row",
-    display: "flex",
-    gap: 12,
-    alignContent: "center",
-    alignItems: "center",
+  removeText: { fontSize: 15, color: "#ff6673", fontWeight: "600" },
+  bigText: {
+    color: "#F5F5F7",
+    fontSize: 19,
+    fontWeight: "600",
+    letterSpacing: -0.25,
+    flexShrink: 1,
   },
+  text: { fontSize: 16, lineHeight: 21, color: "#A1A1AA" },
   valueRow: {
     flexDirection: "row",
-    display: "flex",
-    justifyContent: "space-between",
-    alignContent: "center",
     alignItems: "center",
-  },
-  valueCol: {
-    flexDirection: "column",
-    display: "flex",
+    gap: 12,
     justifyContent: "space-between",
   },
-  container: { flex: 1, backgroundColor: "#fff", paddingTop: 50 },
-  containerWorkout: {
-    flex: 1,
-    backgroundColor: "#fff",
-    paddingTop: 12,
-    paddingBottom: 12,
-    borderBottomColor: "#3a3a3a63",
-    borderBottomWidth: 1,
-    gap: 6,
-  },
-  content: { padding: 16, gap: 16 },
-  greeting: { fontSize: 28, fontWeight: "bold", color: "#000" },
-  date: { fontSize: 14, color: "#666" },
-  cardcolored: {
-    padding: 16,
-    borderRadius: 12,
-    backgroundColor: "#f5f5f5",
-    gap: 12,
-  },
+  valueCol: { flexShrink: 1, gap: 4 },
   cardLined: {
-    padding: 16,
+    backgroundColor: "#222225",
     borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#D6D6D6",
-    gap: 12,
+    padding: 16,
+    gap: 5,
+    marginBottom: 16,
   },
-
   buttonFilled: {
-    width: 110,
-    height: 36,
-    backgroundColor: "#171717",
-    borderRadius: 8,
-    display: "flex",
+    width: "100%",
+    minHeight: 46,
+    borderRadius: 10,
+    backgroundColor: "#ff2335",
     justifyContent: "center",
     alignItems: "center",
-    alignContent: "center",
+    marginTop: 11,
   },
-  buttonText: { color: "#ffffff", fontSize: 12, fontWeight: "semibold" },
-
-  textSmall: { fontSize: 12 },
-  cardTitle: { fontSize: 18, fontWeight: "600", color: "#000" },
-  bigText: { fontSize: 22, fontWeight: "bold", color: "#000" },
-  text: { color: "#333" },
+  buttonText: {
+    fontSize: 16,
+    fontWeight: "600",
+    textAlign: "center",
+    color: "#060606",
+    paddingVertical: 12,
+    paddingHorizontal: 10,
+    width: "100%",
+  },
+  action: {
+    width: "100%",
+    minHeight: 50,
+    borderRadius: 10,
+    backgroundColor: "#222225",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  actionText: {
+    fontSize: 16,
+    fontWeight: "500",
+    textAlign: "left",
+    color: "#F5F5F7",
+    paddingVertical: 15,
+    paddingHorizontal: 18,
+    width: "100%",
+  },
+  sectionTitle: {
+    color: "#F5F5F7",
+    fontSize: 18,
+    fontWeight: "600",
+    letterSpacing: -0.25,
+    flexShrink: 1,
+    marginTop: 5,
+  },
+  currentWorkout: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 9,
+    borderRadius: 34,
+    backgroundColor: "#222225",
+    borderWidth: 1,
+    borderColor: "#2C2C31",
+    padding: 8,
+    marginHorizontal: -4,
+    marginBottom: 86,
+  },
+  expand: {
+    width: 46,
+    minHeight: 46,
+    borderRadius: 23,
+    overflow: "hidden",
+    textAlign: "center",
+    lineHeight: 46,
+    backgroundColor: "#303034",
+    fontSize: 24,
+    color: "#F5F5F7",
+    fontWeight: "600",
+    paddingTop: 4,
+  },
+  cancel: {
+    width: 46,
+    minHeight: 46,
+    borderRadius: 23,
+    overflow: "hidden",
+    textAlign: "center",
+    lineHeight: 46,
+    backgroundColor: "#303034",
+    fontSize: 17,
+    fontWeight: "500",
+    color: "#ff5967",
+  },
+  statusOuter: { width: 10, height: 10, justifyContent: "center", alignItems: "center" },
+  statusInner: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#5ac83a" },
+  workoutInfo: { flex: 1, gap: 2 },
+  workoutLabel: {
+    color: "#F5F5F7",
+    fontSize: 16,
+    fontWeight: "600",
+    letterSpacing: -0.25,
+    flexShrink: 1,
+  },
+  workoutName: { fontSize: 14, lineHeight: 21, color: "#A1A1AA" },
 });
 
 export default Workout;

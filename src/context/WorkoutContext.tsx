@@ -1,18 +1,19 @@
 import { act, createContext, ReactNode, useContext, useState } from "react";
-import type { ActiveExercise, ActiveSet, ActiveWorkout, Exercise, Routine, Workout } from "../types/types";
-import excercisesData  from "@/Data/exercises.json";
+import type { ActiveExercise, ActiveSet, ActiveWorkout, Exercise, Routine, Workout, WorkoutSet } from "../types/types";
+import exercisesData  from "@/Data/exercises.json";
 import { supabase } from "@/lib/supabase";
 import { DataContext } from "./DataContext";
+import { router } from "expo-router";
 
 interface IWorkoutContext {
   activeWorkout: ActiveWorkout | null;
   startEmptyWorkout: () => void;
   addExercise: (exercise: Exercise) => void;
-  addSetToExercise: (set: ActiveSet, excerciseId: string) => void;
-  deleteSet: (setNumber : number, excerciseId: string) => void;
-  deleteExercise: (excerciseId: string) => void;
-  updateReps: (setNumber : number, excerciseId: string, reps: number) => void;
-  updateWeight: (setNumber : number, excerciseId: string, weight: number) => void;
+  addSetToExercise: (set: ActiveSet, exerciseId: string) => void;
+  deleteSet: (setNumber : number, exerciseId: string) => void;
+  deleteExercise: (exerciseId: string) => void;
+  updateReps: (setNumber : number, exerciseId: string, reps: number) => void;
+  updateWeight: (setNumber : number, exerciseId: string, weight: number) => void;
   updateName: (name : string) => void;
   cancelWorkout : () => void;
   finishWorkout: () => void;
@@ -42,12 +43,12 @@ const WorkoutProvider = ({ children }: { children: ReactNode }) => {
 
   const {reload} = useContext(DataContext);
 
-  const excercises = excercisesData as Exercise[];
+  const exercises = exercisesData as Exercise[];
 
   // Promise kan ook maar onnodig??? Omdat het al lokaal is opgeslagen
   const getExerciseById = (id: string): Exercise | undefined => {
 
-    return excercises.find((el) => el.id === id );
+    return exercises.find((exercise) => exercise.id === id );
     
   } 
 
@@ -55,7 +56,7 @@ const WorkoutProvider = ({ children }: { children: ReactNode }) => {
   if (activeWorkout !== null) return;
 
   const newWorkout: ActiveWorkout = {
-    name: "Unnamed Workout",
+    name: "",
     routine_id: null,
     started_at: new Date(),
     exercises: [],
@@ -71,9 +72,9 @@ const WorkoutProvider = ({ children }: { children: ReactNode }) => {
 
     const exercises: ActiveExercise[] = [];
 
-    routine.routine_exercises.forEach((exer) => {
+    routine.routine_exercises.forEach((routineExercise) => {
       
-      const exercise : Exercise | undefined = getExerciseById(exer.exercise_id);
+      const exercise : Exercise | undefined = getExerciseById(routineExercise.exercise_id);
 
       if (exercise) {
 
@@ -81,8 +82,8 @@ const WorkoutProvider = ({ children }: { children: ReactNode }) => {
           name: exercise.name,
           exercise_id: exercise.id,
           image: exercise.image,
-          sets: exer.routine_sets.map((set) => ({
-            set_Number: set.set_number,
+          sets: routineExercise.routine_sets.map((set) => ({
+            setNumber: set.set_number,
             weight: set.weight_kg ?? 0,
             reps: set.reps ?? 0,
             completed: false
@@ -113,8 +114,7 @@ const WorkoutProvider = ({ children }: { children: ReactNode }) => {
       finished_at: new Date().toISOString(),
     }).select().single();
 
-    // Any mss fout
-    const workoutSets : any = [];
+    const workoutSets : WorkoutSet[]  = [];
 
     activeWorkout.exercises.forEach((exercise, exerciseIndex) => {
       exercise.sets.forEach((set, setIndex) => {
@@ -138,8 +138,8 @@ const WorkoutProvider = ({ children }: { children: ReactNode }) => {
         return;
       }
 
-    setActiveWorkout(null);
-    reload();
+      setActiveWorkout(null);
+      reload();
   };
   
 
@@ -154,74 +154,76 @@ const WorkoutProvider = ({ children }: { children: ReactNode }) => {
 
   }
 
-  const addExercise = (excercise: Exercise) => {
+  const addExercise = (exercise: Exercise) => {
     
     if(!activeWorkout ) return;
 
     // Stopt duplicatie
-    if(activeWorkout.exercises.find((el) => el.exercise_id === excercise.id)) return;
+    if(activeWorkout.exercises.find((existingExercise) => existingExercise.exercise_id === exercise.id)) return;
 
     setActiveWorkout({...activeWorkout, exercises: [...activeWorkout?.exercises , 
-      {exercise_id: excercise.id, image:excercise.image, name: excercise.name, 
-        sets: [{set_Number: 1, weight: 0, reps: 0, completed:false}]}]})
+      {exercise_id: exercise.id, image:exercise.image, name: exercise.name, 
+        sets: [{setNumber: 1, weight: 0, reps: 0, completed:false}]}]})
 
 };
 
 const deleteExercise = (exerciseId : string) => {
   if(!activeWorkout) return;
 
-  const indexExercise = activeWorkout.exercises.findIndex((el) => el.exercise_id === exerciseId);
+  const exerciseIndex = activeWorkout.exercises.findIndex((exercise) => exercise.exercise_id === exerciseId);
 
-  if(indexExercise === -1) return;
+  if(exerciseIndex === -1) return;
 
-  const newExercises = activeWorkout.exercises;
+  const newExercises = [...activeWorkout.exercises];
 
-  newExercises.splice(indexExercise, 1);
+  newExercises.splice(exerciseIndex, 1);
 
   setActiveWorkout({...activeWorkout, exercises: newExercises});
 
 }
 
-const addSetToExercise = (set : ActiveSet, excerciseId: string) => {
+const addSetToExercise = (set : ActiveSet, exerciseId: string) => {
 
   if(!activeWorkout) return;
   
-  const indexExercise = activeWorkout.exercises.findIndex((el) => el.exercise_id === excerciseId);
+  const exerciseIndex = activeWorkout.exercises.findIndex((exercise) => exercise.exercise_id === exerciseId);
   
-  if(indexExercise === -1) return;
+  if(exerciseIndex === -1) return;
 
   const newExercises = [...activeWorkout.exercises];
 
 
   // Set number kan verbeterd worden
-  newExercises[indexExercise] = 
-  {...newExercises[indexExercise], sets: [...newExercises[indexExercise].sets, 
-    {...set, set_Number: newExercises[indexExercise].sets.length + 1 } ]}
+  newExercises[exerciseIndex] = 
+  {...newExercises[exerciseIndex], sets: [...newExercises[exerciseIndex].sets, 
+    {...set, setNumber: newExercises[exerciseIndex].sets.length + 1 } ]}
 
   setActiveWorkout({...activeWorkout, exercises: newExercises});
 
 }
 
-const deleteSet = (setIndex: number, excerciseId : string) => {
+const deleteSet = (setIndex: number, exerciseId : string) => {
 
   if(!activeWorkout) return;
   
-  const indexExercise = activeWorkout.exercises.findIndex((el) => el.exercise_id === excerciseId);
+  const exerciseIndex = activeWorkout.exercises.findIndex((exercise) => exercise.exercise_id === exerciseId);
   
-  if(indexExercise === -1) return;
+  if(exerciseIndex === -1) return;
 
   const newExercises = [...activeWorkout.exercises];
 
-  const newSets = [...newExercises[indexExercise].sets];
+  const newSets = [...newExercises[exerciseIndex].sets];
 
   if(setIndex === -1) return;
 
   newSets.splice(setIndex, 1);
 
-  newExercises[indexExercise] = {...newExercises[indexExercise],
+  if(newSets.length === 0) return;
+
+  newExercises[exerciseIndex] = {...newExercises[exerciseIndex],
     sets: newSets.map((set, index) => ({
       ...set,
-      set_number: index + 1,
+      setNumber: index + 1,
     })),
   };
   
@@ -229,46 +231,46 @@ const deleteSet = (setIndex: number, excerciseId : string) => {
 
 }
 
-const updateReps = (setIndex: number, excerciseId : string, reps: number) => {
+const updateReps = (setIndex: number, exerciseId : string, reps: number) => {
 
   if(!activeWorkout) return;
   
-  const indexExercise = activeWorkout.exercises.findIndex((el) => el.exercise_id === excerciseId);
+  const exerciseIndex = activeWorkout.exercises.findIndex((exercise) => exercise.exercise_id === exerciseId);
   
-  if(indexExercise === -1) return;
+  if(exerciseIndex === -1) return;
 
   const newExercises = [...activeWorkout.exercises];
 
-  const newSets = [...newExercises[indexExercise].sets];
+  const newSets = [...newExercises[exerciseIndex].sets];
 
   if(setIndex === -1) return;
 
   newSets[setIndex] = {...newSets[setIndex], reps: reps };
 
-  newExercises[indexExercise] = {...newExercises[indexExercise],sets: newSets};
+  newExercises[exerciseIndex] = {...newExercises[exerciseIndex],sets: newSets};
 
   setActiveWorkout({...activeWorkout, exercises: newExercises});
 
 }
 
-const updateWeight = (setIndex: number, excerciseId : string, weight: number) => {
+const updateWeight = (setIndex: number, exerciseId : string, weight: number) => {
 
   if(!activeWorkout) return;
   
-  const indexExercise = activeWorkout.exercises.findIndex((el) => el.exercise_id === excerciseId);
+  const exerciseIndex = activeWorkout.exercises.findIndex((exercise) => exercise.exercise_id === exerciseId);
   
-  if(indexExercise === -1) return;
+  if(exerciseIndex === -1) return;
 
   const newExercises = [...activeWorkout.exercises];
 
-  const newSets = [...newExercises[indexExercise].sets];
+  const newSets = [...newExercises[exerciseIndex].sets];
 
   
   if(setIndex === -1) return;
 
   newSets[setIndex] = {...newSets[setIndex], weight: weight };
 
-  newExercises[indexExercise] = {...newExercises[indexExercise],sets: newSets};
+  newExercises[exerciseIndex] = {...newExercises[exerciseIndex],sets: newSets};
 
   setActiveWorkout({...activeWorkout, exercises: newExercises});
 

@@ -10,11 +10,11 @@ interface User {
 interface TrainDay{
   id: number,
   name: string,
-  excercises: Excercise[]
+  exercises: Exercise[]
   length: number
 }
 
-interface Excercise{
+interface Exercise{
   id: number,
   name: string,
   image?: string,

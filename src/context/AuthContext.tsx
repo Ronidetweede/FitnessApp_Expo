@@ -57,6 +57,7 @@ const signIn = async (email: string, password: string) => {
 
   const signOut = async () => {
     await supabase.auth.signOut();
+    
   };
 
   return (

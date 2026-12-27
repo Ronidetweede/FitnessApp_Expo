@@ -2,8 +2,11 @@ import { Workout, Routine, WorkoutSet } from "@/types/types";
 import { supabase } from "../lib/supabase";
 import { createContext, ReactNode, useContext, useEffect, useState } from "react";
 import { AuthContext } from "./AuthContext";
+import { convertTabPropsToOptions } from "expo-router/build/native-tabs/NativeTabTrigger.js";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 interface IDataContext {
+  weightUnit: "kg" | "lbs",
   workouts: Workout[];
   routines: Routine[];
   loading: boolean;
@@ -13,9 +16,13 @@ interface IDataContext {
   getMonthlyWorkoutTime : () => number;
   getMonthlyWorkouts: () => number;
   reload : () => void;
+  loadWeightUnit: () => void;
+  updateWeightUnit: (unit : "kg" | "lbs") => void;
+  displayWeight : (weight : number) => number | undefined;
 }
 
 export const DataContext = createContext<IDataContext>({
+    weightUnit: "kg",
     workouts: [],
     routines: [],
     loading: false,
@@ -25,6 +32,9 @@ export const DataContext = createContext<IDataContext>({
     getMonthlyWorkoutTime: () => 0,
     getMonthlyWorkouts: () => 0,
     reload: () => {},
+    loadWeightUnit: () => {},
+    updateWeightUnit: () => {},
+    displayWeight: () => undefined,
 });
 
 
@@ -36,6 +46,7 @@ const DataProvider = ({children} : {children : ReactNode}) => {
     const [workouts, setWorkouts] = useState<Workout[]>([]);
     const [loading, setLoading] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);
+    const [weightUnit, setWeightUnit] = useState<"kg"|"lbs">("lbs");
 
     // Pagina herladen
     const [trigger, setTrigger] = useState(0);
@@ -47,12 +58,41 @@ const DataProvider = ({children} : {children : ReactNode}) => {
         
         const workout = workouts.find((workout) => id === workout.id);
 
-        console.log("hey");
-        console.log(workout?.name);
-
 
         return workouts.find((workout) => id === workout.id);
     }
+
+    const loadWeightUnit = async() => {
+        if(!userId) return;
+
+        const storedUnit = await AsyncStorage.getItem(`weightUnit_${userId}`);
+
+        setWeightUnit(storedUnit === "lbs" ? "lbs" : "kg" );
+    }
+
+    const updateWeightUnit = async( unit : "kg" | "lbs") => {
+
+        if(!userId) return;
+        
+        await AsyncStorage.setItem(`weightUnit_${userId}` , unit);
+        setWeightUnit(unit);
+    }
+
+    const displayWeight = (weight : number) => {
+        let weightToReturn = weight;
+
+        if (weightUnit === "lbs") {
+            weightToReturn = Number((weight * 2.20462262).toFixed(2));
+        }
+        
+        return weightToReturn;
+    }
+
+    useEffect(() => {
+        setWeightUnit("kg");
+
+        if(userId) loadWeightUnit();
+    }, [userId]);
 
     const getWorkoutSetsById = async (id: string) : Promise<WorkoutSet[] | undefined> => {
 
@@ -70,9 +110,9 @@ const DataProvider = ({children} : {children : ReactNode}) => {
         const currentMonth = new Date().getMonth();
         const currentYear = new Date().getFullYear();
 
-        const workoutsThisMonth = workouts.filter((el) => {
+        const workoutsThisMonth = workouts.filter((workout) => {
 
-            const performedDate = new Date(el.finished_at);
+            const performedDate = new Date(workout.finished_at);
 
         return currentMonth === performedDate.getMonth() && currentYear === performedDate.getFullYear();
         })
@@ -89,18 +129,18 @@ const DataProvider = ({children} : {children : ReactNode}) => {
         const currentMonth = new Date().getMonth();
         const currentYear = new Date().getFullYear();
 
-        const workoutsThisMonth = workouts.filter((el) => {
+        const workoutsThisMonth = workouts.filter((workout) => {
 
-            const performedDate = new Date(el.finished_at);
+            const performedDate = new Date(workout.finished_at);
 
         return currentMonth === performedDate.getMonth() && currentYear === performedDate.getFullYear();
         })
 
         let totalTime = 0; 
 
-        workoutsThisMonth.forEach((el) => {
-            const startWorkout = new Date(el.started_at).getTime();
-            const endWorkout = new Date(el.finished_at).getTime();
+        workoutsThisMonth.forEach((workout) => {
+            const startWorkout = new Date(workout.started_at).getTime();
+            const endWorkout = new Date(workout.finished_at).getTime();
 
             totalTime += endWorkout - startWorkout;
 
@@ -166,6 +206,10 @@ return <>
          getMonthlyWorkoutTime: getMonthlyWorkoutTime,
          getMonthlyWorkouts: getMonthlyWorkouts,
          reload : reload,
+         loadWeightUnit : loadWeightUnit,
+         updateWeightUnit: updateWeightUnit,
+         weightUnit: weightUnit,
+         displayWeight: displayWeight
          }}>
 
         {children}

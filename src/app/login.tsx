@@ -33,6 +33,7 @@ const Login = () => {
   return (
     <View style={styles.container}>
       <TextInput
+        placeholderTextColor="#A1A1AA"
         style={styles.input}
         placeholder="email"
         value={email}
@@ -41,6 +42,7 @@ const Login = () => {
         keyboardType="email-address"
       />
       <TextInput
+        placeholderTextColor="#A1A1AA"
         style={styles.input}
         placeholder="Wachtwoord (minstens 6 tekens)"
         value={password}
@@ -48,8 +50,8 @@ const Login = () => {
         secureTextEntry
       />
       {error && <Text style={styles.error}>{error}</Text>}
-      <Button title="Inloggen" onPress={onSignIn} disabled={busy} />
-      <Button title="Registreren" onPress={onSignUp} disabled={busy} />
+      <Button color="#ff2335" title="Inloggen" onPress={onSignIn} disabled={busy} />
+      <Button color="#ff2335" title="Registreren" onPress={onSignUp} disabled={busy} />
     </View>
   );
 };
@@ -57,20 +59,23 @@ const Login = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    width: "100%",
+    maxWidth: 480,
+    alignSelf: "center",
     justifyContent: "center",
-    padding: 24,
-    gap: 12,
-    backgroundColor: "#FFFFFF",
+    paddingHorizontal: 20,
+    gap: 14,
+    backgroundColor: "#141416",
   },
   input: {
-    borderWidth: 1,
-    borderColor: "#ccc",
-    borderRadius: 8,
-    padding: 12,
+    backgroundColor: "#303034",
+    color: "#F5F5F7",
+    fontSize: 16,
+    paddingHorizontal: 16,
+    minHeight: 52,
+    borderRadius: 12,
   },
-  error: {
-    color: "red",
-  },
+  error: { fontSize: 16, lineHeight: 23, color: "#ff6875" },
 });
 
 export default Login;

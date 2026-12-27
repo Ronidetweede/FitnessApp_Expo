@@ -1,67 +1,67 @@
-// Maak een flatlist header en een flatlist voor de reps enzo.
-// Stack voor oefening
-
+import { pageStyles } from "@/constants/pageStyles";
 import { ThemedView } from "@/components/themed-view";
-import { integrateWithRouter, router, Stack, useLocalSearchParams } from "expo-router";
-import { Host, Text as SwiftText } from '@expo/ui/swift-ui';
-import { ScrollView, View, Image, Text, Pressable, StyleSheet, FlatList, TextInput, Alert } from "react-native";
-import { font, foregroundStyle } from "@expo/ui/swift-ui/modifiers";
+import { Stack, useLocalSearchParams } from "expo-router";
+import { ScrollView, View, Image, Text, Pressable, StyleSheet, TextInput, Alert } from "react-native";
 import { useContext, useEffect, useState } from "react";
 import { WorkoutContext } from "@/context/WorkoutContext";
-import type {  ActiveExercise, ActiveSet, Exercise, Workout, WorkoutSet } from "@/types/types";
+import type { Exercise, Workout, WorkoutSet } from "@/types/types";
 import { DataContext } from "@/context/DataContext";
 
+interface ExerciseSetRowProps {
+  set: WorkoutSet,
+  index: number
+}
 
-
-const ExcerciseBoxComponent = ({workout, workoutSet, excercise} : {workout : Workout, workoutSet: WorkoutSet[], excercise: Exercise}) => {
+const ExerciseCard = ({workout, workoutSet, exercise} : {workout : Workout, workoutSet: WorkoutSet[], exercise: Exercise}) => {
   
   const baseUrl ="https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/";
+
+  const {weightUnit} = useContext(DataContext);
 
   return(
     <View style={styles.cardLined}>
       <View style={styles.exerciseRow}>
-        <Image source={{uri: baseUrl + excercise.image}} style={{width:30, height:30}}></Image>
-        <Text style={styles.bigText}>{excercise.name}</Text>
+        <Image source={{uri: baseUrl + exercise.image}} style={styles.exerciseImage}></Image>
+        <Text style={styles.exerciseName}>{exercise.name}</Text>
       </View>
       <View style={styles.valueRow}>
-        <Text style={styles.valueRowExerciseText}>SET</Text>
-        <Text style={styles.valueRowExerciseText}>PREVIOUS</Text>
-        <Text style={styles.valueRowExerciseText}>KG</Text>
-        <Text style={styles.valueRowExerciseText}>REPS</Text>
+        <Text style={styles.setColumn}>SET</Text>
+        <Text style={styles.previousColumn}>PREVIOUS</Text>
+        <Text style={styles.column}>{weightUnit === "kg" ? "KG" : "LBS" }</Text>
+        <Text style={styles.column}>REPS</Text>
       </View>
-      <FlatList 
-        style={{gap:20}}
-        data={workoutSet}
-        renderItem={({item, index}) => <ExcerciseAmountComponent index={index} set={item} excerciseId={item.exercise_id}/>}
-      />
+      {workoutSet.map((el, index) => 
+      <ExerciseSetRow key={el.id} index={index} set={el} />
+      )}
     </View>
 )
 }
 
-const ExcerciseAmountComponent = ({set , index, excerciseId} : {excerciseId: string, set: WorkoutSet, index: number}) => {
+const ExerciseSetRow = ({set , index} : ExerciseSetRowProps ) => {
+
+    const {displayWeight} = useContext(DataContext);
 
   return(
-    <View style={styles.valueRowExcercises}>
-      <Text style={styles.valueRowExerciseText}>{index + 1}</Text>
-      <Text style={styles.valueRowExerciseText}>{set.reps ?? 0}x{set.weight_kg ?? 0}</Text>
-      <Text style={styles.valueRowExerciseText}>{set.weight_kg}</Text>
+    <View style={styles.valueRowExercises}>
+      <Text style={styles.setNumber}>{index + 1}</Text>
+      <Text style={styles.previous}>{set.reps ?? 0} x {displayWeight(set.weight_kg) ?? 0}</Text>
+      <Text style={styles.valueRowExerciseText}>{displayWeight(set.weight_kg)}</Text>
       <Text style={styles.valueRowExerciseText}>{set.reps}</Text>
     </View>
   )
 }
 
-const ActiveWorkout = () => {
+const WorkoutDetails = () => {
 
   const [workout, setWorkout] = useState<Workout>();
   const [workoutSets, setWorkoutSets] = useState<WorkoutSet[]>();
   const [workoutExercises, setWorkoutExercises] = useState<Exercise[]>();
-
-  
   const { id } = useLocalSearchParams<{ id: string }>();
   
   const {getExerciseById} = useContext(WorkoutContext);
-  
   const {getWorkoutById, getWorkoutSetsById} = useContext(DataContext);
+  const {displayWeight, weightUnit} = useContext(DataContext);
+
 
   useEffect(() => {
       const loadWorkoutSets = async () => {
@@ -74,7 +74,7 @@ const ActiveWorkout = () => {
               const exercise = getExerciseById(set.exercise_id);
 
               if (exercise && !workoutExercisesToSet.find(
-                  (el) => el.id === exercise.id
+                  (existingExercise) => existingExercise.id === exercise.id
               )) {
                   workoutExercisesToSet.push(exercise);
               }
@@ -89,10 +89,8 @@ const ActiveWorkout = () => {
 
   }, [id]);
 
-  // Vragen of dit slim is
-  
   if (!workout || !workoutSets) {
-    return <Text>...Loading</Text>
+    return <Text style={styles.empty}>...Loading</Text>
   }
 
   let totalWeight : number = 0;
@@ -105,164 +103,140 @@ const ActiveWorkout = () => {
   const endTime =  new Date(workout.finished_at).getTime();
   const datePerformed = new Date (workout.started_at).toLocaleDateString("nl-Be");
 
-
   let timeSpent  = endTime - startTime;
   const hours = Math.floor(timeSpent / 3600000);
   const minutes = Math.floor((timeSpent / 60000) % 60);
   const seconds = Math.floor((timeSpent / 1000) % 60);
 
+
   return (
     
-  <ThemedView style={styles.main}>
+  <ThemedView style={[pageStyles.screen, pageStyles.detail]}>
   <Stack.Screen
-      options={{ title: "Oefening details" }}
+      options={{ title: "Workout details" }}
     />
-    <ScrollView contentContainerStyle={styles.content}>
+    <ScrollView contentContainerStyle={pageStyles.content}>
       
-        <View>
-          <Text style={styles.greeting}>{workout.name}</Text>
-          <Text>Gepresteerd op {datePerformed}</Text>
+        <View style={styles.heading}>
+          <Text style={pageStyles.detailTitle}>{workout.name}</Text>
+          <Text style={pageStyles.subtitle}>Gepresteerd op {datePerformed}</Text>
         </View>
         <View style={styles.fadedBackGround}>
           <View >
-            <Text>Verstreken tijd</Text>
+            <Text style={styles.metricLabel}>Verstreken tijd</Text>
 
-      <Text style={{ fontSize: 22,color:"#000000"}}>{hours}h {minutes}m {seconds}s</Text>
+      <Text style={styles.metricValue}>{hours}h {minutes}m {seconds}s</Text>
         </View>
 
           <View>
-            <Text>Totaal volume</Text>
-            <Text style={[styles.bigText, {textAlign:"end"}]}>{totalWeight} kg</Text>
+            <Text style={styles.metricLabel}>Totaal volume</Text>
+            <Text style={styles.metricValue}>{displayWeight(totalWeight)} {weightUnit === "kg" ? "KG" : "LBS" }</Text>
           </View>
         </View>
 
-      <FlatList data={workoutExercises} renderItem={({item}) => 
-      <ExcerciseBoxComponent workout={workout} workoutSet={workoutSets.filter((set) => set.exercise_id === item.id)} excercise={item} />
-        }>
-        
-      </FlatList>
+      {workoutExercises?.map((el => 
+        <ExerciseCard key={el.id} workout={workout} workoutSet={workoutSets.filter((set) => set.exercise_id === el.id)} exercise={el} />
+      ))}
 
       </ScrollView>
     </ThemedView>
   );
 }
 
-export default ActiveWorkout;
+export default WorkoutDetails;
 
 const styles = StyleSheet.create({
-
-  textInputExercise:{borderWidth: 1 , borderColor: "000000", padding: 6, borderRadius: 8, width:40, textAlign:"right"},
-
-  fadedBackGround:{backgroundColor:"#F3F3F3", display:"flex", flexDirection:"row", justifyContent:"space-between", padding: 24, borderRadius:8},
-  main: {
-    paddingLeft: 16,
-    paddingRight: 16,
-    flex: 1,
-    backgroundColor: "#fff",
-    paddingTop: 100,
+  heading: { gap: 4 },
+  valueRow: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 28 },
+  cardLined: { marginBottom: 22, paddingTop: 4 },
+  empty: {
+    fontSize: 15,
+    lineHeight: 21,
+    color: "#A1A1AA",
+    textAlign: "center",
+    paddingVertical: 30,
   },
-  imageContainer: {
-    width: 38,
-    height: 38,
-    borderRadius: 8,
-    backgroundColor: "#66666643",
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  image: { alignSelf: "center" },
-  rowWorkout: {
+  fadedBackGround: {
     flexDirection: "row",
-    display: "flex",
-    gap: 12,
-    alignContent: "center",
     alignItems: "center",
+    gap: 12,
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+    paddingVertical: 16,
+    borderTopWidth: 1,
+    borderTopColor: "#2C2C31",
+    borderBottomWidth: 1,
+    borderBottomColor: "#2C2C31",
+  },
+  metricLabel: { fontSize: 14, lineHeight: 21, color: "#A1A1AA", marginBottom: 5 },
+  metricValue: {
+    color: "#F5F5F7",
+    fontSize: 19,
+    fontWeight: "600",
+    letterSpacing: -0.25,
+    flexShrink: 1,
+    fontVariant: ["tabular-nums"],
+  },
+  exerciseRow: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 14 },
+  exerciseName: {
+    color: "#ff5967",
+    fontSize: 17,
+    fontWeight: "600",
+    letterSpacing: -0.25,
+    flexShrink: 1,
+    lineHeight: 23,
+  },
+  exerciseImage: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: "#fff",
+    resizeMode: "contain",
+  },
+  valueRowExercises: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    minHeight: 46,
+    borderBottomWidth: 1,
+    borderBottomColor: "#2C2C31",
+  },
+  column: { fontSize: 12, color: "#A1A1AA", textAlign: "center", fontWeight: "500", flex: 1 },
+  setColumn: {
+    fontSize: 12,
+    color: "#A1A1AA",
+    textAlign: "center",
+    fontWeight: "500",
+    width: 44,
+  },
+  previousColumn: {
+    fontSize: 12,
+    color: "#A1A1AA",
+    textAlign: "center",
+    fontWeight: "500",
+    width: 90,
+  },
+  setNumber: {
+    fontSize: 16,
+    color: "#F5F5F7",
+    textAlign: "center",
+    fontVariant: ["tabular-nums"],
+    width: 44,
+    fontWeight: "700",
+  },
+  previous: {
+    fontSize: 15,
+    color: "#c1c1c8",
+    textAlign: "center",
+    fontVariant: ["tabular-nums"],
+    width: 90,
   },
   valueRowExerciseText: {
-    width: 70,
-    textAlign:"center"
-  },
-  valueRowExcercises:{
-    flexDirection: "row",
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    gap:10,
-    borderBottomWidth:1,
-    borderBottomColor:"#737373"
-    },
-  exerciseRow:{
-    flexDirection: "row",
-    display: "flex",
-    justifyContent: "space-between",
-    alignContent: "center",
-    alignItems: "center",
-  },
-  valueRow: {
-    flexDirection: "row",
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    gap:10,
-  },
-  valueCol: {
-    flexDirection: "column",
-    display: "flex",
-    justifyContent: "space-between",
-  },
-  container: { flex: 1, backgroundColor: "#fff", paddingTop: 50 },
-  containerWorkout: {
-    flex: 1,
-    backgroundColor: "#fff",
-    paddingTop: 12,
-    paddingBottom: 12,
-    borderBottomColor: "#3a3a3a63",
-    borderBottomWidth: 1,
-    gap: 6,
-  },
-  content: { padding: 16, gap: 16 },
-  greeting: { fontSize: 28, fontWeight: "bold", color: "#000" },
-  date: { fontSize: 14, color: "#666" },
-  cardcolored: {
-    padding: 16,
-    borderRadius: 12,
-    backgroundColor: "#f5f5f5",
-    gap: 12,
-  },
-  cardLined: {
-    padding: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#D6D6D6",
-    gap: 12,
-  },
-
-  buttonFilled: {
-    height: 54,
-    backgroundColor: "#171717",
-    borderRadius: 8,
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    alignContent: "center",
-  },
-
-  buttonLined: {
-    height: 54,
-    backgroundColor: "#FFFFFF",
-    borderRadius: 8,
-    borderColor: "#171717",
-    borderWidth: 1,
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
+    fontSize: 16,
+    color: "#F5F5F7",
     textAlign: "center",
+    fontVariant: ["tabular-nums"],
+    flex: 1,
   },
-  buttonLinedText: { color: "#171717", fontSize: 16, fontWeight: "700" },
-  buttonText: { color: "#ffffff", fontSize: 16, fontWeight: "700" },
-
-  textSmall: { fontSize: 12 },
-  cardTitle: { fontSize: 18, fontWeight: "600", color: "#000" },
-  bigText: { fontSize: 22, fontWeight: "bold", color: "#000" },
-  text: { color: "#333" },
+  setList: { width: "100%" },
 });
