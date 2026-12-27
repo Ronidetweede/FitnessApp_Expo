@@ -233,9 +233,7 @@ const RoutineProvider = ({children} : {children: ReactNode}) => {
       },
     ]
   );
-
-
-    } 
+} 
 
     const deleteSet = (setIndex: number, exerciseId: string) => {
 

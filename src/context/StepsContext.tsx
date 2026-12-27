@@ -195,13 +195,12 @@ const StepProvider = ({children}: {children: ReactNode}) => {
 
     const checkAvailable = async() => {
 
-
         const available = await Pedometer.isAvailableAsync();
         setIsAvailable(available);
 
         if(!available) return;
 
-        const permission = await Pedometer.requestPermissionsAsync();
+        const permission = await Pedometer.getPermissionsAsync();
 
         if (permission.granted || !permission.canAskAgain) {
             await Linking.openSettings();

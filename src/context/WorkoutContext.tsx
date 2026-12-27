@@ -4,6 +4,7 @@ import exercisesData  from "@/Data/exercises.json";
 import { supabase } from "@/lib/supabase";
 import { DataContext } from "./DataContext";
 import { router } from "expo-router";
+import { Alert } from "react-native";
 
 interface IWorkoutContext {
   activeWorkout: ActiveWorkout | null;
@@ -105,6 +106,15 @@ const WorkoutProvider = ({ children }: { children: ReactNode }) => {
 
     if(!activeWorkout) return;
 
+    const invalidReps = activeWorkout.exercises.some((exercise) => 
+      exercise.sets.some((set) => set.reps <= 0)
+    )
+
+    if(invalidReps){
+      Alert.alert("Foute workout, elke set moet minstens 1 rep hebben");
+      return;
+    }
+
     const {data, error} = await supabase
     .from("workouts")
     .insert({
@@ -137,7 +147,7 @@ const WorkoutProvider = ({ children }: { children: ReactNode }) => {
         console.log(setsError.message);
         return;
       }
-
+      router.back();
       setActiveWorkout(null);
       reload();
   };

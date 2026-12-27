@@ -118,11 +118,10 @@ const ActiveWorkout = () => {
         style: "default",
         onPress: () => {
           if (activeWorkout?.name === "") {
-            setError("Workout needs a valid name to be saved");
+            setError("Workout moet een geldige naam bevatten.");
           }else{
-            finishWorkout();
-            router.back();
 
+            finishWorkout();
           }
         },
       },
