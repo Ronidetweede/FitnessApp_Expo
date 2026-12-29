@@ -165,7 +165,7 @@ const DataProvider = ({children} : {children : ReactNode}) => {
         const loadData = async() => {
             setLoading(true);
             
-            const workoutsData = await supabase.from("workouts").select("*")
+            const workoutsData = await supabase.from("workouts").select("*, workout_sets(*)")
             .eq("user_id",userId).order("finished_at", {ascending : false}); 
             
             const routinesData = await supabase.from("routines").select("*, routine_exercises(*, routine_sets(*))")

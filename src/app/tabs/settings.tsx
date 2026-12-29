@@ -1,23 +1,25 @@
 import { pageStyles } from "@/constants/pageStyles";
-import { ScrollView , StyleSheet, Image, View, Text, Pressable, Switch} from "react-native";
+import { ScrollView , StyleSheet, Image, View, Text, Pressable, Switch, Linking} from "react-native";
 import { ThemedView } from "@/components/themed-view";
-import { useContext, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { AuthContext } from "@/context/AuthContext";
 import { Button } from "react-native";
 import { StepContext } from "@/context/StepsContext";
 import { DataContext } from "@/context/DataContext";
+import * as Location from "expo-location";
 
 const Settings = () => {
 
     const {session} = useContext(AuthContext)
     const [isEnabled, setIsEnabled] = useState(false);
+    const [permission, requestPermission, getPermission] = Location.useForegroundPermissions();    
     const user = session?.user;
 
     const {stepGoal} = useContext(StepContext);
 
     const { signOut } = useContext(AuthContext);
 
-    const {updateStepGoal, hasPermission, checkAvailable} = useContext(StepContext);
+    const {updateStepGoal, hasPermission: hasPermissionSteps, checkAvailable} = useContext(StepContext);
     const {weightUnit, updateWeightUnit} = useContext(DataContext);
 
     return (
@@ -58,17 +60,34 @@ const Settings = () => {
                 </View>
           <View>
             <Text style={styles.bigText}>Koppelingen & toegang</Text>
-              <View style={styles.profile}>
+          <View style={styles.profile}>
                 <View style={{display:"flex",flexDirection:"row"}}>
                     <View style={{ flex: 1 }}>
                         <Text style={styles.email}>Bewegingsgegevens</Text>
                         <Text style={styles.textSmall}>
                             Toestemming voor stappen tellen. 
-                            {hasPermission ? " Toegang toegestaan." : " Toegang geweigerd."}
+                            {hasPermissionSteps ? " Toegang toegestaan." : " Toegang geweigerd."}
                         </Text>
                     </View>
                   <Switch
-                      value={hasPermission}
+                      value={hasPermissionSteps}
+                      onValueChange={() => checkAvailable()}
+                      trackColor={{ false: "#52525B", true: "#ff2335" }}
+                      thumbColor="#ffffff"
+                      ios_backgroundColor="#52525B"/>
+                 </View>
+            </View>
+              <View style={styles.profile}>
+                <View style={{display:"flex",flexDirection:"row"}}>
+                    <View style={{ flex: 1 }}>
+                        <Text style={styles.email}>Locatiegegevens</Text>
+                        <Text style={styles.textSmall}>
+                            Toestemming voor locatie. 
+                            {permission?.granted ? " Toegang toegestaan." : " Toegang geweigerd."}
+                        </Text>
+                    </View>
+                  <Switch
+                      value={permission?.granted}
                       onValueChange={() => checkAvailable()}
                       trackColor={{ false: "#52525B", true: "#ff2335" }}
                       thumbColor="#ffffff"
@@ -86,7 +105,6 @@ const Settings = () => {
                     </View>
                 </View>
                 <Text style={styles.body}>-</Text>
-                
 
             </View>
             </View>

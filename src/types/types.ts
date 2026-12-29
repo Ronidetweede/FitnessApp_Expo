@@ -1,5 +1,3 @@
-// interfaces 
-
 export interface StoredSteps{
   date: string,
   steps: number,
@@ -36,6 +34,7 @@ export interface Workout {
   name: string;
   started_at: string;
   finished_at: string;
+  workout_sets?: WorkoutSet[];
 }
 
 export interface WorkoutSet {

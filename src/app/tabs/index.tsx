@@ -10,9 +10,9 @@ import { router } from "expo-router";
 
 const Home = () => {
 
-  const { workouts, weightUnit, loading, error, getMonthlyWorkoutTime, getMonthlyWorkouts } = useContext(DataContext);
+  const { workouts, weightUnit, loading, error, getMonthlyWorkoutTime, getMonthlyWorkouts , displayWeight} = useContext(DataContext);
   const {steps, stepGoal, stepPercentage, remainingSteps} = useContext(StepContext);
-
+  
   const recentWorkouts : Workout[] = workouts.slice(0,3);
   const monthWorkouts = getMonthlyWorkouts();
   
@@ -26,6 +26,16 @@ const Home = () => {
 
   const hours = Math.floor(totalTime / 3600000);
   const minutes = Math.floor((totalTime / 60000) % 60);
+
+  const getTotalWeightWorkout = (workout: Workout) => {
+    let totalWeight = 0;
+
+    workout.workout_sets?.forEach((set) => {
+      totalWeight += set.weight_kg * set.reps
+    });
+
+    return totalWeight;
+  }
 
   return (
     <ThemedView style={[pageStyles.screen, pageStyles.tab]}>
@@ -79,7 +89,7 @@ const Home = () => {
           </View>
           <View style={styles.valueCol}>
             <Text style={styles.bigText}>{item.name}</Text>
-            <Text style={styles.text}>{Math.floor((new Date(item.finished_at).getTime() - new Date(item.started_at).getTime()) / 60000)} min -  {weightUnit === "kg" ? "kg" : "lbs" } volume</Text>
+            <Text style={styles.text}>{Math.floor((new Date(item.finished_at).getTime() - new Date(item.started_at).getTime()) / 60000)} min - {displayWeight(getTotalWeightWorkout(item))} {weightUnit === "kg" ? "kg" : "lbs" } volume</Text>
           </View>
           <View style={styles.dateColumn}>
             <Text style={styles.date}>{new Date(item.finished_at).toLocaleDateString("nl-BE", {day: "numeric", month:"short"})}</Text>
@@ -155,8 +165,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     justifyContent: "space-between",
-    borderTopWidth: 7,
-    borderTopColor: "#222225",
     marginHorizontal: -16,
     paddingHorizontal: 16,
     paddingTop: 16,

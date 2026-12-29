@@ -4,6 +4,7 @@ import { getNearbyGyms } from "@/services/gymService";
 import { getUserLocation } from "@/services/locationService";
 import type { Gym } from "@/types/gym";
 import { useState } from "react";
+import MapView, { Marker } from "react-native-maps";
 import {
   Button,
   FlatList,
@@ -27,8 +28,8 @@ const Gyms = () => {
       setGyms(await getNearbyGyms(location.latitude, location.longitude));
       setErrorText("");
     } catch (error) {
-      setErrorText("Failed to load Gyms");
-      console.error(error);
+      setErrorText(`${error}`);
+
     } finally {
       setLoading(false);
     }
