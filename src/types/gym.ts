@@ -1,30 +1,31 @@
 export interface OverpassElement {
-    id: number;
-    type: "node" | "way" | "relation";
+  id: number;
+  type: "node" | "way" | "relation";
 
-    lat?: number;
-    lon?: number;
+  lat?: number;
+  lon?: number;
 
-    center?: {
-        lat: number;
-        lon: number;
-    };
+  center?: {
+    lat: number;
+    lon: number;
+  };
 
-    tags?: {
-        [key: string]: string | undefined;
-    };
+  tags?: {
+    [key: string]: string | undefined;
+  };
 }
 
 export interface OverpassResponse {
-    elements: OverpassElement[];
+  elements: OverpassElement[];
 }
 
 export interface Gym {
-    id: string;
-    name: string;
-    latitude: number;
-    longitude: number;
-    address: string | null;
-    openingHours: string | null;
-    website: string | null;
+  id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  address: string | null;
+  openingHours: string | null;
+  website: string | null;
+  distance: number;
 }
