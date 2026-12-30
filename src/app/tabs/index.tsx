@@ -10,7 +10,7 @@ import { router } from "expo-router";
 
 const Home = () => {
 
-  const { workouts, weightUnit, loading, error, getMonthlyWorkoutTime, getMonthlyWorkouts , displayWeight} = useContext(DataContext);
+  const { workouts, weightUnit, getMonthlyWorkoutTime, getMonthlyWorkouts , displayWeight} = useContext(DataContext);
   const {steps, stepGoal, stepPercentage, remainingSteps} = useContext(StepContext);
   
   const recentWorkouts : Workout[] = workouts.slice(0,3);
@@ -39,7 +39,7 @@ const Home = () => {
 
   return (
     <ThemedView style={[pageStyles.screen, pageStyles.tab]}>
-      <ScrollView style={styles.overview} contentContainerStyle={styles.overviewContent}>
+      <ScrollView style={styles.overview} contentContainerStyle={styles.overviewContent} scrollEnabled={false}>
         <View style={pageStyles.header}>
           <Text style={pageStyles.title}>Hoi, {user?.email} </Text>
           <Text style={pageStyles.subtitle}>{today.toLocaleDateString("nl-Be")}</Text>

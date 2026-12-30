@@ -1,5 +1,7 @@
 import { pageStyles } from "@/constants/pageStyles";
 import { ThemedView } from "@/components/themed-view";
+import { Host, Text as SwiftText } from "@expo/ui/swift-ui";
+import { font, foregroundStyle } from "@expo/ui/swift-ui/modifiers";
 import { DataContext } from "@/context/DataContext";
 import { router } from "expo-router";
 import { useContext } from "react";
@@ -90,6 +92,16 @@ const Workout = () => {
           <View style={styles.workoutInfo}>
           <Text style={styles.workoutLabel}>Current Workout</Text>
           <Text style={styles.workoutName}>{activeWorkout?.name}</Text>
+            <Host matchContents>
+             <SwiftText
+                modifiers={[
+                  font({ size: 16, weight: "bold" }),
+                   foregroundStyle("#ff7884")
+                ]}
+               date={activeWorkout?.started_at}
+               dateStyle="timer"
+               />
+          </Host>
 
           </View>
           <Pressable onPress={() => confirmCancel()}><Text style={styles.cancel}>X</Text></Pressable>

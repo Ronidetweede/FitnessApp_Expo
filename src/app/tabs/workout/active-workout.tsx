@@ -81,7 +81,6 @@ const ActiveWorkout = () => {
   })
   
   const { id } = useLocalSearchParams<{ id: string }>();
-  const [startTime] = useState(() => new Date());
 
   const confirmCancel = () => {
   Alert.alert(
@@ -129,7 +128,6 @@ const ActiveWorkout = () => {
   );
 };
 
-
   return (
     
   <ThemedView style={[pageStyles.screen, pageStyles.detail]}>
@@ -148,7 +146,7 @@ const ActiveWorkout = () => {
     <Host matchContents>
 
       <SwiftText modifiers={[font({ size: 22, weight: 'bold', }), foregroundStyle('#ff7884')]}
-        date={startTime}
+        date={activeWorkout?.started_at}
         dateStyle="timer"></SwiftText>
         </Host>
         </View>

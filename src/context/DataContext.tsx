@@ -9,7 +9,6 @@ interface IDataContext {
   weightUnit: "kg" | "lbs",
   workouts: Workout[];
   routines: Routine[];
-  loading: boolean;
   error: string | null;
   getWorkoutById: (id: string) => Workout | undefined;
   getWorkoutSetsById: (id : string) => Promise<WorkoutSet[] | undefined>;
@@ -25,7 +24,6 @@ export const DataContext = createContext<IDataContext>({
     weightUnit: "kg",
     workouts: [],
     routines: [],
-    loading: false,
     error: null,
     getWorkoutById: () => undefined,
     getWorkoutSetsById: async() => undefined,
@@ -44,7 +42,6 @@ const DataProvider = ({children} : {children : ReactNode}) => {
 
     const [routines, setRoutines] = useState<Routine[]>([]);
     const [workouts, setWorkouts] = useState<Workout[]>([]);
-    const [loading, setLoading] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);
     const [weightUnit, setWeightUnit] = useState<"kg"|"lbs">("lbs");
 
@@ -151,19 +148,14 @@ const DataProvider = ({children} : {children : ReactNode}) => {
     }
 
     useEffect(() => {
-        setRoutines([]);
-        setWorkouts([]);
-        setError(null);
 
         if(!userId) {
-            setLoading(false);
             return;
         }
 
         let cancel = false;
 
         const loadData = async() => {
-            setLoading(true);
             
             const workoutsData = await supabase.from("workouts").select("*, workout_sets(*)")
             .eq("user_id",userId).order("finished_at", {ascending : false}); 
@@ -187,7 +179,6 @@ const DataProvider = ({children} : {children : ReactNode}) => {
         }else{
             setRoutines(routinesData.data);
         }
-        setLoading(false);
     }
 
         loadData();
@@ -198,18 +189,18 @@ const DataProvider = ({children} : {children : ReactNode}) => {
     },[userId, trigger])
 
 return <>
-    <DataContext.Provider value={{routines: routines, workouts: workouts
-        ,loading: loading,
-         error: error,
-         getWorkoutById: getWorkoutById,
-         getWorkoutSetsById: getWorkoutSetsById,
-         getMonthlyWorkoutTime: getMonthlyWorkoutTime,
-         getMonthlyWorkouts: getMonthlyWorkouts,
-         reload : reload,
-         loadWeightUnit : loadWeightUnit,
-         updateWeightUnit: updateWeightUnit,
-         weightUnit: weightUnit,
-         displayWeight: displayWeight
+    <DataContext.Provider value={{routines: routines, 
+        workouts: workouts,
+        error: error,
+        getWorkoutById: getWorkoutById,
+        getWorkoutSetsById: getWorkoutSetsById,
+        getMonthlyWorkoutTime: getMonthlyWorkoutTime,
+        getMonthlyWorkouts: getMonthlyWorkouts,
+        reload : reload,
+        loadWeightUnit : loadWeightUnit,
+        updateWeightUnit: updateWeightUnit,
+        weightUnit: weightUnit,
+        displayWeight: displayWeight
          }}>
 
         {children}

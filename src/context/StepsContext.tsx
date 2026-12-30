@@ -43,23 +43,6 @@ const StepProvider = ({children}: {children: ReactNode}) => {
     const [stepGoalLoaded, setStepGoalLoaded] = useState(false);
     const [stepsLoaded, setStepsLoaded] = useState(false);
 
-    useEffect(() => {
-         if (!userId || !stepGoalLoaded) return;
-
-         const loadStorage = async () => {
-             await loadStepsAsyncStorage();
-         }
-
-         loadStorage();
-
-    }, [userId, stepGoalLoaded]);
-
-    useEffect(() => {
-        if (!userId || !stepGoalLoaded || !stepsLoaded) return;
-
-         saveStepsAsyncStorage();
-
-    }, [steps, stepGoal, userId, stepGoalLoaded, stepsLoaded]);
 
     useEffect(()=> {
 
@@ -118,6 +101,8 @@ const StepProvider = ({children}: {children: ReactNode}) => {
         }
     }, [steps, stepGoal])
 
+    
+
     useEffect(() => {
         const checkAvailable = async () => {
             const available = await Pedometer.isAvailableAsync();
@@ -159,6 +144,7 @@ const StepProvider = ({children}: {children: ReactNode}) => {
             setStepsLoaded(true);
             return;
         };
+        
 
         const storedStepsData : StoredSteps = JSON.parse(storedStepsJSON);
 
